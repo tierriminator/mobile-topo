@@ -742,7 +742,7 @@ abstract class AppLocalizations {
   /// Explanation of the first series ID field on the section page, shown in a dialog
   ///
   /// In en, this message translates to:
-  /// **'Start here gives a new series of this section the next ID free in the cave, from this one or from after the section\'s highest series ID. When empty, new series follow the highest series ID of the cave.'**
+  /// **'\"Start here\" gives a new series of this section the next ID free in the cave, from this one or from after the section\'s highest series ID. When empty, new series follow the highest series ID of the cave.'**
   String get sectionFirstSeriesHelp;
 
   /// Title of the dialog confirming that a cave is deleted

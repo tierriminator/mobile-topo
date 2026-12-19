@@ -46,8 +46,8 @@ class Section {
         modifiedAt: modifiedAt,
       );
 
-  /// A copy with the given values replaced. [firstSeries] cannot be
-  /// removed this way; use [withFirstSeries] for it.
+  /// A copy with the given values replaced. [firstSeries] is kept; use
+  /// [withFirstSeries] to change it.
   Section copyWith({
     String? name,
     Survey? survey,

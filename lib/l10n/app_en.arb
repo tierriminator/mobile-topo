@@ -448,7 +448,7 @@
   "@sectionFirstSeriesInfo": {
     "description": "Tooltip of the button explaining the first series ID field"
   },
-  "sectionFirstSeriesHelp": "Start here gives a new series of this section the next ID free in the cave, from this one or from after the section's highest series ID. When empty, new series follow the highest series ID of the cave.",
+  "sectionFirstSeriesHelp": "\"Start here\" gives a new series of this section the next ID free in the cave, from this one or from after the section's highest series ID. When empty, new series follow the highest series ID of the cave.",
   "@sectionFirstSeriesHelp": {
     "description": "Explanation of the first series ID field on the section page, shown in a dialog"
   },
