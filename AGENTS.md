@@ -285,7 +285,9 @@ Persistence and serialization:
 - **`cave_file.dart`**: JSON serialization for cave metadata
 - **`section_file.dart`**: JSON serialization for section data
 - **`sketch_serialization.dart`**: Binary serialization for sketches
-  (format version 2 adds cross sections; version 1 files still load)
+  (format version 2 adds cross sections, version 3 stores positions as
+  float64, since world coordinates start from the reference point's
+  east and north; version 1 and 2 files still load)
 - **`settings_repository.dart`**: SharedPreferences-based settings persistence
 - **`pocket_topo_file.dart`**: Reads PocketTopo `.top` files (format in
   `docs/pocket_topo/PocketTopoFileFormat.txt`) into trips, a survey and
