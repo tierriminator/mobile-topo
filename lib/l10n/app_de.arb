@@ -103,6 +103,8 @@
   "sectionHeight": "Höhenunterschied",
   "sectionStations": "Messpunkte",
   "sectionTrips": "Touren",
+  "sectionFirstSeries": "Erste Gangnummer",
+  "sectionFirstSeriesHelp": "«Hier starten» gibt einem neuen Gang dieses Abschnitts die nächste in der Höhle freie Nummer, ab dieser oder ab der nach der höchsten Gangnummer des Abschnitts. Ist das Feld leer, folgen neue Gänge auf die höchste Gangnummer der Höhle.",
   "explorerDeleteCaveTitle": "Höhle löschen",
   "explorerDeleteCaveMessage": "«{name}» wird mit allen Abschnitten, Messungen, Skizzen und Touren gelöscht. Dies kann nicht rückgängig gemacht werden.",
   "explorerDeleteSectionTitle": "Abschnitt löschen",

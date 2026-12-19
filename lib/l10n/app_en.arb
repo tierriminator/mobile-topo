@@ -440,6 +440,14 @@
   "@sectionTrips": {
     "description": "Number of trips the measurements of a section were taken on"
   },
+  "sectionFirstSeries": "First series",
+  "@sectionFirstSeries": {
+    "description": "Label of the field on the section page setting the series number Start Here begins the section's new series from"
+  },
+  "sectionFirstSeriesHelp": "Start here gives a new series of this section the next number free in the cave, from this one or from after the section's highest series. When empty, new series follow the highest series of the cave.",
+  "@sectionFirstSeriesHelp": {
+    "description": "Explanation of the first series field on the section page"
+  },
   "explorerDeleteCaveTitle": "Delete Cave",
   "@explorerDeleteCaveTitle": {
     "description": "Title of the dialog confirming that a cave is deleted"

@@ -728,6 +728,47 @@ void main() {
       expect(stretches.single.to, const Point(3, 0));
       expect(measurementService.currentStation, const Point(3, 0));
     });
+
+    testWidgets('in an empty section starts at its first series',
+        (tester) async {
+      final current = section('current').withFirstSeries(100);
+      final selectionState = SelectionState()
+        ..selectSection(cave([other, current]), current);
+      final measurementService = MeasurementService(SettingsController());
+      await pumpDataView(tester, selectionState, measurementService);
+
+      // The other section's row, listed read-only above
+      await startHereOn(tester, '2.0');
+
+      final dummy = selectionState.selectedSection!.survey.stretches.single;
+      expect(dummy.from, const Point(2, 0));
+      expect(dummy.to, const Point(100, 0));
+      expect(measurementService.currentStation, const Point(100, 0));
+    });
+
+    testWidgets('follows the highest series of a section with a first series',
+        (tester) async {
+      final current = section(
+        'current',
+        const Survey(
+          stretches: [
+            MeasuredDistance(Point(1, 1), Point(100, 0), 0, 0, 0),
+            MeasuredDistance(Point(100, 0), Point(100, 1), 5, 90, 0),
+          ],
+          referencePoints: [],
+        ),
+      ).withFirstSeries(100);
+      final selectionState = SelectionState()
+        ..selectSection(cave([other, current]), current);
+      await pumpDataView(
+          tester, selectionState, MeasurementService(SettingsController()));
+
+      await startHereOn(tester, '100.1');
+
+      final dummy = selectionState.selectedSection!.survey.stretches.last;
+      expect(dummy.from, const Point(100, 1));
+      expect(dummy.to, const Point(101, 0));
+    });
   });
 
   group('Flip, To survey shot and Renumber', () {

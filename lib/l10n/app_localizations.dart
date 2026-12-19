@@ -727,6 +727,18 @@ abstract class AppLocalizations {
   /// **'Trips'**
   String get sectionTrips;
 
+  /// Label of the field on the section page setting the series number Start Here begins the section's new series from
+  ///
+  /// In en, this message translates to:
+  /// **'First series'**
+  String get sectionFirstSeries;
+
+  /// Explanation of the first series field on the section page
+  ///
+  /// In en, this message translates to:
+  /// **'Start here gives a new series of this section the next number free in the cave, from this one or from after the section\'s highest series. When empty, new series follow the highest series of the cave.'**
+  String get sectionFirstSeriesHelp;
+
   /// Title of the dialog confirming that a cave is deleted
   ///
   /// In en, this message translates to:

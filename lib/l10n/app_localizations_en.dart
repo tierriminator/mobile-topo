@@ -348,6 +348,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionTrips => 'Trips';
 
   @override
+  String get sectionFirstSeries => 'First series';
+
+  @override
+  String get sectionFirstSeriesHelp =>
+      'Start here gives a new series of this section the next number free in the cave, from this one or from after the section\'s highest series. When empty, new series follow the highest series of the cave.';
+
+  @override
   String get explorerDeleteCaveTitle => 'Delete Cave';
 
   @override

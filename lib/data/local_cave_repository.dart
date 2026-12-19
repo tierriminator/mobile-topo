@@ -228,6 +228,7 @@ class LocalCaveRepository implements CaveRepository {
       survey: sectionData.survey,
       outlineSketch: outlineSketch,
       sideViewSketch: sideViewSketch,
+      firstSeries: sectionData.firstSeries,
     );
   }
 
@@ -379,6 +380,7 @@ class LocalCaveRepository implements CaveRepository {
       createdAt: section.createdAt,
       modifiedAt: section.modifiedAt,
       survey: section.survey,
+      firstSeries: section.firstSeries,
     );
 
     final sectionFile = _sectionFile(sectionDir);

@@ -15,6 +15,11 @@ class Section {
   final Survey survey;
   final Sketch outlineSketch;
   final Sketch sideViewSketch;
+
+  /// The series Start Here numbers this section's new series from, if set;
+  /// see [Survey.nextSectionSeriesStart]. Without it, new series follow the
+  /// highest series of the whole cave.
+  final int? firstSeries;
   final DateTime createdAt;
   final DateTime modifiedAt;
 
@@ -24,10 +29,25 @@ class Section {
     required this.survey,
     this.outlineSketch = const Sketch(),
     this.sideViewSketch = const Sketch(),
+    this.firstSeries,
     required this.createdAt,
     required this.modifiedAt,
   });
 
+  /// A copy with [firstSeries] replaced; null removes it
+  Section withFirstSeries(int? firstSeries) => Section(
+        id: id,
+        name: name,
+        survey: survey,
+        outlineSketch: outlineSketch,
+        sideViewSketch: sideViewSketch,
+        firstSeries: firstSeries,
+        createdAt: createdAt,
+        modifiedAt: modifiedAt,
+      );
+
+  /// A copy with the given values replaced. [firstSeries] cannot be
+  /// removed this way; use [withFirstSeries] for it.
   Section copyWith({
     String? name,
     Survey? survey,
@@ -41,6 +61,7 @@ class Section {
       survey: survey ?? this.survey,
       outlineSketch: outlineSketch ?? this.outlineSketch,
       sideViewSketch: sideViewSketch ?? this.sideViewSketch,
+      firstSeries: firstSeries,
       createdAt: createdAt,
       modifiedAt: modifiedAt ?? this.modifiedAt,
     );
