@@ -487,6 +487,30 @@ class Survey {
     return Point(maxSeries + 1, 0);
   }
 
+  /// First station of a new series of this survey, a section whose series
+  /// start at [firstSeries], in a cave whose other sections hold [others]:
+  /// the first series no station of the cave uses, from the one after the
+  /// highest series of the section on, but not below [firstSeries]. Only
+  /// stations the other sections do not have count for the section, so
+  /// the station it starts from or ties in to elsewhere does not.
+  Point nextSectionSeriesStart(Survey others, int firstSeries) {
+    final elsewhere = others.stations;
+    var series = firstSeries;
+    for (final station in stations) {
+      if (!elsewhere.contains(station)) {
+        series = math.max(series, station.corridorId.toInt() + 1);
+      }
+    }
+    final used = {
+      for (final station in {...stations, ...elsewhere})
+        station.corridorId.toInt(),
+    };
+    while (used.contains(series)) {
+      series++;
+    }
+    return Point(series, 0);
+  }
+
   /// Total surveyed length: the sum of all survey shots between two stations.
   /// Cross sections and splays measure passage dimensions, not the cave's
   /// length, so they are left out.
