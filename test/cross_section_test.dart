@@ -182,19 +182,74 @@ void main() {
       expect(crossSection.kind, CrossSectionKind.horizontal);
     });
 
+    test('keeps positions at Swiss grid coordinates exactly', () {
+      // World coordinates start from the reference point, here in LV95
+      const points = [
+        Offset(2600123.456, -1200123.456),
+        Offset(2600123.47, -1200123.43),
+      ];
+      const position = Offset(2600124.03, -1200122.91);
+      final sketch = const Sketch()
+          .addStroke(const Stroke(points: points, color: Colors.black))
+          .addCrossSection(const CrossSection(
+            station: Point(1, 1),
+            position: position,
+            kind: CrossSectionKind.vertical,
+          ));
+
+      final copy = SketchSerializer.sketchFromBytes(
+          SketchSerializer.sketchToBytes(sketch));
+
+      expect(copy.strokes.single.points, points);
+      expect(copy.crossSections.single.position, position);
+    });
+
+    // A version 1 or 2 file: [version:1][strokeCount:4] and one stroke
+    // [color:4][width:4][pointCount:4][points:N*8], then for version 2
+    // [crossSectionCount:4] and one cross section
+    // [corridorId:8][pointId:8][x:4][y:4][kind:1]
+    Uint8List float32Sketch(int version) {
+      final view = ByteData(5 + 12 + 16 + (version == 1 ? 0 : 4 + 25))
+        ..setUint8(0, version)
+        ..setUint32(1, 1, Endian.little)
+        // ignore: deprecated_member_use
+        ..setUint32(5, Colors.black.value, Endian.little)
+        ..setFloat32(9, 2, Endian.little)
+        ..setUint32(13, 2, Endian.little)
+        ..setFloat32(17, 1, Endian.little)
+        ..setFloat32(21, 2, Endian.little)
+        ..setFloat32(25, 3, Endian.little)
+        ..setFloat32(29, 4, Endian.little);
+      if (version > 1) {
+        view
+          ..setUint32(33, 1, Endian.little)
+          ..setFloat64(37, 2, Endian.little)
+          ..setFloat64(45, 13, Endian.little)
+          ..setFloat32(53, 1.5, Endian.little)
+          ..setFloat32(57, -2.5, Endian.little)
+          ..setUint8(61, CrossSectionKind.horizontal.index);
+      }
+      return view.buffer.asUint8List();
+    }
+
     test('reads version 1 sketches, which have strokes only', () {
-      const stroke =
-          Stroke(points: [Offset(1, 2), Offset(3, 4)], color: Colors.black);
-      final strokeBytes = SketchSerializer.strokeToBytes(stroke);
-      final bytes = Uint8List(5 + strokeBytes.length)
-        ..[0] = 1
-        ..setRange(5, 5 + strokeBytes.length, strokeBytes);
-      ByteData.view(bytes.buffer).setUint32(1, 1, Endian.little);
+      final sketch = SketchSerializer.sketchFromBytes(float32Sketch(1));
 
-      final sketch = SketchSerializer.sketchFromBytes(bytes);
-
-      expect(sketch.strokes.single.points, stroke.points);
+      final stroke = sketch.strokes.single;
+      expect(stroke.points, const [Offset(1, 2), Offset(3, 4)]);
+      expect(stroke.color, Colors.black);
+      expect(stroke.strokeWidth, 2);
       expect(sketch.crossSections, isEmpty);
+    });
+
+    test('reads version 2 sketches, which store float32 positions', () {
+      final sketch = SketchSerializer.sketchFromBytes(float32Sketch(2));
+
+      expect(sketch.strokes.single.points, const [Offset(1, 2), Offset(3, 4)]);
+      final crossSection = sketch.crossSections.single;
+      expect(crossSection.station, const Point(2, 13));
+      expect(crossSection.position, const Offset(1.5, -2.5));
+      expect(crossSection.kind, CrossSectionKind.horizontal);
     });
   });
 }
