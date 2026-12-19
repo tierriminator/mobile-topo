@@ -40,15 +40,16 @@ void main() {
     modifiedAt: day,
   );
 
-  /// Opens the page for the section with [settings] and returns the pending
-  /// result of editSection
-  Future<Future<String?>> open(WidgetTester tester,
-      {bool isSelected = false,
+  /// Opens the page for [opened], by default the section, with [settings]
+  /// and returns the pending result of editSection
+  Future<Future<SectionEdits?>> open(WidgetTester tester,
+      {Section? opened,
+      bool isSelected = false,
       VoidCallback? onSelect,
       SurveyExport? onExport,
       Future<bool> Function()? onDelete,
       Settings settings = const Settings()}) async {
-    late Future<String?> result;
+    late Future<SectionEdits?> result;
     await tester.pumpWidget(ChangeNotifierProvider(
       create: (_) => SettingsController(settings),
       child: MaterialApp(
@@ -56,7 +57,8 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => result = editSection(context, cave, section,
+            onPressed: () => result = editSection(
+                context, cave, opened ?? section,
                 isSelected: isSelected,
                 onSelect: onSelect,
                 onExport: onExport,
@@ -111,7 +113,51 @@ void main() {
     final result = await open(tester);
     await editName(tester, ' Main passage ');
     await leave(tester);
-    expect(await result, 'Main passage');
+    expect(await result, (name: 'Main passage', firstSeries: null));
+  });
+
+  /// The text field of the first series
+  final firstSeriesField = find.widgetWithText(TextField, 'First series ID');
+
+  testWidgets('the info button explains the first series', (tester) async {
+    await open(tester);
+    expect(find.textContaining('"Start here" gives'), findsNothing);
+
+    await tester.tap(find.byTooltip('About the first series ID'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('"Start here" gives'), findsOneWidget);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('"Start here" gives'), findsNothing);
+  });
+
+  testWidgets('shows the first series', (tester) async {
+    await open(tester, opened: section.withFirstSeries(100));
+    expect(
+        find.descendant(of: firstSeriesField, matching: find.text('100')),
+        findsOneWidget);
+  });
+
+  testWidgets('returns the edited first series', (tester) async {
+    final result = await open(tester);
+    await tester.enterText(firstSeriesField, '100');
+    await leave(tester);
+    expect(await result, (name: 'Section', firstSeries: 100));
+  });
+
+  testWidgets('clearing the first series removes it', (tester) async {
+    final result = await open(tester, opened: section.withFirstSeries(100));
+    await tester.enterText(firstSeriesField, '');
+    await leave(tester);
+    expect(await result, (name: 'Section', firstSeries: null));
+  });
+
+  testWidgets('the first series takes only digits', (tester) async {
+    final result = await open(tester);
+    await tester.enterText(firstSeriesField, '-1.5a');
+    await leave(tester);
+    expect(await result, (name: 'Section', firstSeries: 15));
   });
 
   testWidgets('an empty name keeps the old one', (tester) async {
@@ -131,7 +177,7 @@ void main() {
 
     expect(selected, 1);
     expect(find.byType(SectionPage), findsNothing);
-    expect(await result, 'Main passage');
+    expect(await result, (name: 'Main passage', firstSeries: null));
   });
 
   testWidgets('the open section cannot be opened again', (tester) async {

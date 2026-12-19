@@ -9,12 +9,16 @@ class SectionFile {
   final DateTime modifiedAt;
   final Survey survey;
 
+  /// The section's first series, if set
+  final int? firstSeries;
+
   const SectionFile({
     required this.id,
     required this.name,
     required this.createdAt,
     required this.modifiedAt,
     required this.survey,
+    this.firstSeries,
   });
 
   Map<String, dynamic> toJson() => {
@@ -22,6 +26,7 @@ class SectionFile {
         'name': name,
         'createdAt': createdAt.toIso8601String(),
         'modifiedAt': modifiedAt.toIso8601String(),
+        if (firstSeries != null) 'firstSeries': firstSeries,
         'survey': survey.toJson(),
       };
 
@@ -30,6 +35,7 @@ class SectionFile {
         name: json['name'] as String,
         createdAt: DateTime.parse(json['createdAt'] as String),
         modifiedAt: DateTime.parse(json['modifiedAt'] as String),
+        firstSeries: json['firstSeries'] as int?,
         survey: Survey.fromJson(json['survey'] as Map<String, dynamic>),
       );
 }

@@ -173,7 +173,12 @@ Pure domain objects without serialization logic:
     `combinedSurvey`) applies it to each stretch's azimuth and puts the
     reference points in metres
   - `Area`: Organizational container (can nest)
-  - `Section`: Leaf node containing survey data and sketches
+  - `Section`: Leaf node containing survey data and sketches, and
+    optionally the first series "Start Here" numbers its new series
+    from: the next series free in the cave from the one after the
+    section's highest, but not below the first series
+    (`Survey.nextSectionSeriesStart`). Without it, a new series follows
+    the highest series of the cave
 
 - **`geo_position.dart`**: `GeoPosition` in WGS84 degrees
 
@@ -336,9 +341,10 @@ UI widgets:
   points), exporting the cave for Therion or PocketTopo under the name as
   edited, and deleting it
 - **`section_page.dart`**: Section overview page titled with the
-  section's editable name: surveyed length, height difference, number of
-  stations and of trips measured on, a button opening the section in the
-  data, map and sketch views, exporting it for Therion or PocketTopo under
+  section's editable name: a button opening the section in the data, map
+  and sketch views, its editable first series ID with an info button
+  explaining it, surveyed length, height difference, number of stations
+  and of trips measured on, exporting it for Therion or PocketTopo under
   the name as edited, and deleting it
 - **`options_view.dart`**: Settings UI (smart mode, shot direction, units and the coordinate system for new caves, DistoX connection)
 - **`widgets/coordinate_system_field.dart`**: Picks a coordinate system, with zone and hemisphere for UTM; used on the cave page and in the options

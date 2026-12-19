@@ -635,7 +635,7 @@ class ExplorerViewState extends State<ExplorerView> {
       .firstOrNull;
 
   /// Opens the page of a section, editing the name if [editName] is set,
-  /// and saves its changed name
+  /// and saves its changed name and first series
   Future<void> _openSection(Section section, ExplorerPath path,
       {bool editName = false}) async {
     final repository = context.read<CaveRepository>();
@@ -643,7 +643,7 @@ class ExplorerViewState extends State<ExplorerView> {
     final cave = _explorerState.findCave(path.caveId);
     if (cave == null) return;
 
-    final name = await editSection(
+    final edits = await editSection(
       context,
       cave,
       section,
@@ -661,25 +661,26 @@ class ExplorerViewState extends State<ExplorerView> {
       },
       onDelete: () => _deleteSection(section, cave.id),
     );
-    if (name == null || !mounted) return;
+    if (edits == null || !mounted) return;
 
     // The section may have changed while the page was open; the selected
     // one is changed through the selection, which the explorer follows
-    Section rename(Section s) =>
-        s.copyWith(name: name, modifiedAt: DateTime.now());
-    var renamed = selectionState.changeSection(section.id, rename);
-    if (renamed == null) {
+    Section edit(Section s) => s
+        .withFirstSeries(edits.firstSeries)
+        .copyWith(name: edits.name, modifiedAt: DateTime.now());
+    var edited = selectionState.changeSection(section.id, edit);
+    if (edited == null) {
       final current = _loadedSection(cave.id, section.id);
       if (current == null) return;
-      renamed = rename(current);
+      edited = edit(current);
       setState(() {
         _explorerState = _explorerState.copyWith(caves: [
           for (final c in _explorerState.caves)
-            c.id == cave.id ? c.replaceSection(renamed!) : c,
+            c.id == cave.id ? c.replaceSection(edited!) : c,
         ]);
       });
     }
-    await repository.saveSection(cave.id, renamed);
+    await repository.saveSection(cave.id, edited);
   }
 
   /// Deletes a section after asking, and the trips only it used unless the

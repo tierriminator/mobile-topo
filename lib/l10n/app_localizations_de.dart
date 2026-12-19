@@ -360,6 +360,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sectionTrips => 'Touren';
 
   @override
+  String get sectionFirstSeries => 'Erste Gang-ID';
+
+  @override
+  String get sectionFirstSeriesInfo => 'Über die erste Gang-ID';
+
+  @override
+  String get sectionFirstSeriesHelp =>
+      '«Hier starten» gibt einem neuen Gang dieses Abschnitts die nächste in der Höhle freie ID, ab dieser oder ab der nach der höchsten Gang-ID des Abschnitts. Ist das Feld leer, folgen neue Gänge auf die höchste Gang-ID der Höhle.';
+
+  @override
   String get explorerDeleteCaveTitle => 'Höhle löschen';
 
   @override

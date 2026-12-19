@@ -217,6 +217,64 @@ void main() {
     });
   });
 
+  group('Survey.nextSectionSeriesStart', () {
+    Survey survey(List<MeasuredDistance> stretches) =>
+        Survey(stretches: stretches, referencePoints: const []);
+
+    // The rest of the cave: series 1 and 2, and 101, which another section
+    // numbered from 100 took
+    final others = survey(const [
+      MeasuredDistance(Point(1, 0), Point(1, 1), 5, 0, 0),
+      MeasuredDistance(Point(1, 1), Point(2, 0), 0, 0, 0),
+      MeasuredDistance(Point(2, 0), Point(2, 1), 5, 0, 0),
+      MeasuredDistance(Point(1, 1), Point(101, 0), 0, 0, 0),
+    ]);
+
+    test('is the first series without measurements', () {
+      expect(survey([]).nextSectionSeriesStart(others, 50),
+          const Point(50, 0));
+    });
+
+    test('skips series the cave uses', () {
+      expect(survey([]).nextSectionSeriesStart(others, 2), const Point(3, 0));
+      expect(survey([]).nextSectionSeriesStart(others, 101),
+          const Point(102, 0));
+    });
+
+    test('follows the highest series of the section', () {
+      final section = survey(const [
+        MeasuredDistance(Point(1, 1), Point(50, 0), 0, 0, 0),
+        MeasuredDistance(Point(50, 0), Point(50, 1), 5, 0, 0),
+        MeasuredDistance(Point(50, 1), Point(51, 0), 0, 0, 0),
+      ]);
+      expect(section.nextSectionSeriesStart(others, 50), const Point(52, 0));
+    });
+
+    test('skips a series another section took after the section', () {
+      final section = survey(const [
+        MeasuredDistance(Point(1, 1), Point(100, 0), 0, 0, 0),
+      ]);
+      expect(section.nextSectionSeriesStart(others, 100),
+          const Point(102, 0));
+    });
+
+    test('does not go below the first series', () {
+      final section = survey(const [
+        MeasuredDistance(Point(1, 1), Point(3, 0), 0, 0, 0),
+      ]);
+      expect(section.nextSectionSeriesStart(others, 50), const Point(50, 0));
+    });
+
+    test('ignores stations of other sections it starts from or ties in to',
+        () {
+      final section = survey(const [
+        MeasuredDistance(Point(2, 1), Point(50, 0), 0, 0, 0),
+        MeasuredDistance(Point(50, 0), Point(101, 0), 5, 0, 0),
+      ]);
+      expect(section.nextSectionSeriesStart(others, 50), const Point(51, 0));
+    });
+  });
+
   group('comments', () {
     test('survive a JSON round trip', () {
       const stretch = MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0,
