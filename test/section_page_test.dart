@@ -117,7 +117,20 @@ void main() {
   });
 
   /// The text field of the first series
-  final firstSeriesField = find.widgetWithText(TextField, 'First series');
+  final firstSeriesField = find.widgetWithText(TextField, 'First series ID');
+
+  testWidgets('the info button explains the first series', (tester) async {
+    await open(tester);
+    expect(find.textContaining('Start here gives'), findsNothing);
+
+    await tester.tap(find.byTooltip('About the first series ID'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Start here gives'), findsOneWidget);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Start here gives'), findsNothing);
+  });
 
   testWidgets('shows the first series', (tester) async {
     await open(tester, opened: section.withFirstSeries(100));

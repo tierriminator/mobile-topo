@@ -184,6 +184,24 @@ class _SectionPageState extends State<SectionPage> {
     if (deleted && mounted) Navigator.of(context).pop();
   }
 
+  /// Explains what the first series ID does
+  Future<void> _showFirstSeriesHelp() {
+    final l10n = AppLocalizations.of(context)!;
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.sectionFirstSeries),
+        content: Text(l10n.sectionFirstSeriesHelp),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// A row with [label] and [value]
   Widget _figure(IconData icon, String label, String value) {
     return ListTile(
@@ -227,21 +245,15 @@ class _SectionPageState extends State<SectionPage> {
               ),
               const Divider(height: 24),
             ],
-            _figure(Icons.straighten, l10n.sectionLength,
-                _length(survey.totalLength)),
-            _figure(Icons.height, l10n.sectionHeight,
-                _length(survey.heightDifference)),
-            _figure(Icons.place, l10n.sectionStations,
-                '${survey.distinctStations.length}'),
-            _figure(Icons.event, l10n.sectionTrips,
-                '${widget.cave.tripsUsedBy(widget.section).length}'),
-            const SizedBox(height: 8),
             TextField(
               controller: _firstSeriesController,
               decoration: InputDecoration(
                 labelText: l10n.sectionFirstSeries,
-                helperText: l10n.sectionFirstSeriesHelp,
-                helperMaxLines: 4,
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.info_outline),
+                  tooltip: l10n.sectionFirstSeriesInfo,
+                  onPressed: _showFirstSeriesHelp,
+                ),
               ),
               keyboardType: TextInputType.number,
               // Short enough to always fit an int
@@ -250,6 +262,15 @@ class _SectionPageState extends State<SectionPage> {
                 LengthLimitingTextInputFormatter(9),
               ],
             ),
+            const Divider(height: 32),
+            _figure(Icons.straighten, l10n.sectionLength,
+                _length(survey.totalLength)),
+            _figure(Icons.height, l10n.sectionHeight,
+                _length(survey.heightDifference)),
+            _figure(Icons.place, l10n.sectionStations,
+                '${survey.distinctStations.length}'),
+            _figure(Icons.event, l10n.sectionTrips,
+                '${widget.cave.tripsUsedBy(widget.section).length}'),
             if (widget.onExport != null || widget.onDelete != null)
               const Divider(height: 24),
             if (widget.onExport != null)

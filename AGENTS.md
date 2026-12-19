@@ -337,10 +337,11 @@ UI widgets:
   points), exporting the cave for Therion under the name as edited, and
   deleting it
 - **`section_page.dart`**: Section overview page titled with the
-  section's editable name: surveyed length, height difference, number of
-  stations and of trips measured on, its editable first series, a button
-  opening the section in the data, map and sketch views, exporting it for
-  Therion under the name as edited, and deleting it
+  section's editable name: a button opening the section in the data, map
+  and sketch views, its editable first series ID with an info button
+  explaining it, surveyed length, height difference, number of stations
+  and of trips measured on, exporting it for Therion under the name as
+  edited, and deleting it
 - **`options_view.dart`**: Settings UI (smart mode, shot direction, units and the coordinate system for new caves, DistoX connection)
 - **`widgets/coordinate_system_field.dart`**: Picks a coordinate system, with zone and hemisphere for UTM; used on the cave page and in the options
 - **`widgets/data_tables.dart`**: Reusable table components
