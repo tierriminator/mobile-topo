@@ -522,10 +522,11 @@ class Survey {
     if (reserved.isNotEmpty && !reserved.last.isOpen) return null;
     // Blocked ranges are closed, so a free series always follows
     var series = from;
-    while (blocked.any((r) => r.contains(series))) {
-      series++;
+    while (true) {
+      final range = blocked.where((r) => r.contains(series)).firstOrNull;
+      if (range == null) return Point(series, 0);
+      series = range.last! + 1;
     }
-    return Point(series, 0);
   }
 
   /// Total surveyed length: the sum of all survey shots between two stations.
