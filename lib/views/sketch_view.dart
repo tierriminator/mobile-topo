@@ -14,6 +14,7 @@ import '../models/cross_section.dart';
 import '../models/settings.dart';
 import '../models/side_view.dart';
 import '../models/sketch.dart';
+import '../models/sketch_stations.dart';
 import '../models/survey.dart';
 import '../services/screen_density.dart';
 import 'widgets/station_markers.dart';
@@ -39,6 +40,10 @@ class _SketchViewState extends State<SketchView> {
   // The section's survey data as drawn in each view
   _SurveyDrawing _outlineDrawing = const _SurveyDrawing();
   _SurveyDrawing _sideViewDrawing = const _SurveyDrawing();
+
+  // Where all stations of the cave appear in each view, which sketches are
+  // drawn relative to
+  SketchStations _sketchStations = const SketchStations({}, {});
 
   // The survey data of the rest of the cave in the outline, drawn with
   // "Show All"
@@ -148,6 +153,7 @@ class _SketchViewState extends State<SketchView> {
         _outlineDrawing = const _SurveyDrawing();
         _sideViewDrawing = const _SurveyDrawing();
         _outlineRestDrawing = const _SurveyDrawing();
+        _sketchStations = const SketchStations({}, {});
         _outlineSketch = const Sketch();
         _sideViewSketch = const Sketch();
         _sectionSurvey = const Survey(stretches: [], referencePoints: []);
@@ -217,6 +223,7 @@ class _SketchViewState extends State<SketchView> {
       sideView.stationPositions,
       sideView.splayEnd,
     );
+    _sketchStations = SketchStations(planPositions, sideView.stationPositions);
     _sectionSurvey = sectionSurvey;
     _caveSurvey = caveSurvey;
   }
@@ -241,6 +248,27 @@ class _SketchViewState extends State<SketchView> {
   /// coordinates
   Map<Point, Offset> get _stationPositions => _drawing.stations;
 
+  /// Where all stations of the cave appear in the current view
+  Map<Point, Offset> get _viewStations => _viewMode == SketchViewMode.outline
+      ? _sketchStations.outline
+      : _sketchStations.sideView;
+
+  /// The station the current sketch is drawn relative to: its anchor, or
+  /// the section's first station if it has none or the anchor is gone
+  Point? get _anchor =>
+      _currentSketch.anchorIn(_viewStations, _stationPositions.keys);
+
+  /// Where the positions of the current sketch start from in world
+  /// coordinates
+  Offset get _sketchOrigin => _viewStations[_anchor] ?? Offset.zero;
+
+  /// The current sketch anchored where it is drawn relative to, ready for
+  /// adding to it
+  Sketch get _anchoredSketch {
+    final anchor = _anchor;
+    return anchor == null ? _currentSketch : _currentSketch.anchoredAt(anchor);
+  }
+
   /// Places a cross section chosen from the station menu at a tap in move
   /// mode. Otherwise selects the station at the tap, or clears the
   /// selection when no station is near.
@@ -248,9 +276,9 @@ class _SketchViewState extends State<SketchView> {
     if (_pendingCrossSection case final pending?) {
       _currentHistory.record(_currentSketch);
       setState(() {
-        _currentSketch = _currentSketch.addCrossSection(CrossSection(
+        _currentSketch = _anchoredSketch.addCrossSection(CrossSection(
           station: pending.station,
-          position: _screenToWorld(details.localPosition),
+          position: _screenToSketch(details.localPosition),
           kind: pending.kind,
         ));
         _pendingCrossSection = null;
@@ -264,7 +292,7 @@ class _SketchViewState extends State<SketchView> {
   }
 
   // The cross sections as drawn, for the sketch they were computed for; it
-  // is cleared when the survey data changes
+  // is cleared when the survey data changes, which moves the anchor
   List<_CrossSectionDrawing> _crossSections = const [];
   Sketch? _crossSectionsSketch;
 
@@ -274,13 +302,16 @@ class _SketchViewState extends State<SketchView> {
     final sketch = _currentSketch;
     if (!identical(sketch, _crossSectionsSketch)) {
       _crossSectionsSketch = sketch;
+      final origin = _sketchOrigin;
       _crossSections = [
-        for (final c in sketch.crossSections) _crossSectionDrawing(c),
+        for (final c in sketch.crossSections)
+          _crossSectionDrawing(c.moved(origin)),
       ];
     }
     return _crossSections;
   }
 
+  /// [crossSection], moved to world coordinates, as drawn
   _CrossSectionDrawing _crossSectionDrawing(CrossSection crossSection) {
     final station = crossSection.station;
     return (
@@ -408,11 +439,11 @@ class _SketchViewState extends State<SketchView> {
 
     if (details.pointerCount == 1) {
       if (_sketchMode == SketchMode.draw) {
-        final worldPos = _screenToWorld(details.localFocalPoint);
+        final position = _screenToSketch(details.localFocalPoint);
         _currentHistory.record(_currentSketch);
         setState(() {
           _currentStroke = Stroke(
-            points: [worldPos],
+            points: [position],
             color: _currentColor,
           );
         });
@@ -425,9 +456,9 @@ class _SketchViewState extends State<SketchView> {
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
     if (_sketchMode == SketchMode.draw && details.pointerCount == 1 && _currentStroke != null) {
-      final worldPos = _screenToWorld(details.localFocalPoint);
+      final position = _screenToSketch(details.localFocalPoint);
       setState(() {
-        _currentStroke = _currentStroke!.addPoint(worldPos);
+        _currentStroke = _currentStroke!.addPoint(position);
       });
     } else if (_sketchMode == SketchMode.erase && details.pointerCount == 1) {
       _eraseAt(details.localFocalPoint);
@@ -446,8 +477,8 @@ class _SketchViewState extends State<SketchView> {
   }
 
   void _eraseAt(Offset screenPos) {
-    final worldPos = _screenToWorld(screenPos);
-    final newSketch = _currentSketch.eraseAt(worldPos, 15 / _transform.scale);
+    final newSketch = _currentSketch.eraseAt(
+        _screenToSketch(screenPos), 15 / _transform.scale);
     if (newSketch != null) {
       setState(() {
         _currentSketch = newSketch;
@@ -459,7 +490,7 @@ class _SketchViewState extends State<SketchView> {
   void _onScaleEnd(ScaleEndDetails details) {
     if (_currentStroke != null) {
       setState(() {
-        _currentSketch = _currentSketch.addStroke(_currentStroke!);
+        _currentSketch = _anchoredSketch.addStroke(_currentStroke!);
         _currentStroke = null;
       });
       _saveSketch();
@@ -512,6 +543,10 @@ class _SketchViewState extends State<SketchView> {
 
   Offset _screenToWorld(Offset screenPos) =>
       _transform.screenToWorld(screenPos, _canvasSize);
+
+  /// [screenPos] in the coordinates of the current sketch
+  Offset _screenToSketch(Offset screenPos) =>
+      _screenToWorld(screenPos) - _sketchOrigin;
 
   /// Grid line spacing in metres: 1 m, or 5 ft when lengths are in feet.
   /// Null when the grid is turned off or the scale is 1:1000 or smaller,
@@ -712,6 +747,7 @@ class _SketchViewState extends State<SketchView> {
                                   : null,
                               selectedStation: _selectedStation,
                               sketch: _currentSketch,
+                              sketchOrigin: _sketchOrigin,
                               crossSections: _crossSectionDrawings,
                               currentStroke: _currentStroke,
                               transform: _transform,
@@ -874,6 +910,10 @@ class _SketchPainter extends CustomPainter {
 
   final Point? selectedStation;
   final Sketch sketch;
+
+  /// Where the positions of [sketch] and [currentStroke] start from in
+  /// world coordinates
+  final Offset sketchOrigin;
   final List<_CrossSectionDrawing> crossSections;
   final Stroke? currentStroke;
   final ViewTransform transform;
@@ -886,6 +926,7 @@ class _SketchPainter extends CustomPainter {
     this.background,
     this.selectedStation,
     required this.sketch,
+    this.sketchOrigin = Offset.zero,
     this.crossSections = const [],
     this.currentStroke,
     required this.transform,
@@ -1003,11 +1044,11 @@ class _SketchPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     final path = Path();
-    final firstPoint = _worldToScreen(stroke.points.first, size);
+    final firstPoint = _worldToScreen(stroke.points.first + sketchOrigin, size);
     path.moveTo(firstPoint.dx, firstPoint.dy);
 
     for (int i = 1; i < stroke.points.length; i++) {
-      final point = _worldToScreen(stroke.points[i], size);
+      final point = _worldToScreen(stroke.points[i] + sketchOrigin, size);
       path.lineTo(point.dx, point.dy);
     }
 
@@ -1018,6 +1059,7 @@ class _SketchPainter extends CustomPainter {
   bool shouldRepaint(covariant _SketchPainter oldDelegate) {
     return oldDelegate.transform != transform ||
         oldDelegate.sketch != sketch ||
+        oldDelegate.sketchOrigin != sketchOrigin ||
         oldDelegate.crossSections != crossSections ||
         oldDelegate.currentStroke != currentStroke ||
         oldDelegate.gridSpacing != gridSpacing ||

@@ -194,7 +194,11 @@ Pure domain objects without serialization logic:
 
 - **`sketch.dart`**: Drawing primitives
   - `Stroke`: Single polyline with color and width
-  - `Sketch`: Collection of strokes and cross sections
+  - `Sketch`: Collection of strokes and cross sections, positioned
+    relative to an anchor station where the view (outline or side view)
+    places it, as PocketTopo does, so drawings move with the stations when
+    reference points change. Without its anchor (none yet, or the station
+    was deleted) a sketch is relative to the section's first station
   - `SketchColors`: Available drawing colors
   - `SketchMode`: Drawing mode enum (move, draw, erase)
 
@@ -202,6 +206,10 @@ Pure domain objects without serialization logic:
   "XSection"): a station copy whose cross section measurements are projected
   from the current survey data when drawn, either vertical (looking along the
   passage) or horizontal (seen from above, north up)
+
+- **`sketch_stations.dart`**: `SketchStations`, where the stations appear
+  in the outline and side view: places sketches in world coordinates for
+  exports and anchors sketches stored in world coordinates
 
 - **`side_view.dart`**: `SideView` lays out the extended elevation for the
   side view sketch: shots run left to right in survey direction, splays are
@@ -286,15 +294,16 @@ Persistence and serialization:
 - **`section_file.dart`**: JSON serialization for section data
 - **`sketch_serialization.dart`**: Binary serialization for sketches
   (format version 2 adds cross sections, version 3 stores positions as
-  float64, since world coordinates start from the reference point's
-  east and north; version 1 and 2 files still load)
+  float64, version 4 the anchor with positions relative to it; earlier
+  files still load, and `LocalCaveRepository.getCave` anchors their
+  sketches, which are in world coordinates, and saves them again)
 - **`settings_repository.dart`**: SharedPreferences-based settings persistence
 - **`pocket_topo_file.dart`**: Reads PocketTopo `.top` files (format in
   `docs/pocket_topo/PocketTopoFileFormat.txt`) into trips, a survey and
   sketches; repeated measurements of a survey shot are averaged. Writes
   sections back as one `.top` file: a shot per stretch, the trips they
   use, reference points in metres, and the drawings relative to the first
-  origin, placed so that reading the file puts them where they were.
+  origin, which reading the file anchors them at.
   Station IDs PocketTopo cannot store throw `PocketTopoStationException`
 - **`therion_file.dart`**: Writes sections for Therion, either as a `.th`
   survey file (a centreline per trip, fixed stations as entered with the

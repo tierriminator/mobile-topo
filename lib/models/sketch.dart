@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'cross_section.dart';
+import 'survey.dart';
 
 /// A single stroke (polyline) in the sketch
 class Stroke {
@@ -67,17 +68,76 @@ class Stroke {
   }
 }
 
-/// A collection of strokes and cross sections forming a complete sketch
+/// A collection of strokes and cross sections forming a complete sketch.
+///
+/// Positions are in metres relative to where the [anchor] station appears in
+/// the sketch's view (the outline or the side view), with the y axis
+/// pointing down, as PocketTopo stores its drawings. So the sketch moves
+/// with the stations when reference points change.
 class Sketch {
   final List<Stroke> strokes;
   final List<CrossSection> crossSections;
 
-  const Sketch({this.strokes = const [], this.crossSections = const []});
+  /// The station positions are relative to, or null if none is set yet, as
+  /// in a new sketch
+  final Point? anchor;
+
+  const Sketch({
+    this.strokes = const [],
+    this.crossSections = const [],
+    this.anchor,
+  });
+
+  /// The station positions are taken relative to, given where the stations
+  /// appear in the view: the [anchor] if [stations] places it, else the
+  /// first of [candidates] that it places, as when the anchor station has
+  /// been deleted. Null if there is none.
+  Point? anchorIn(Map<Point, Offset> stations, Iterable<Point> candidates) {
+    if (anchor case final anchor? when stations.containsKey(anchor)) {
+      return anchor;
+    }
+    return candidates.where(stations.containsKey).firstOrNull;
+  }
+
+  /// Where the positions of this sketch start from in the view: where its
+  /// [anchorIn] station appears, or the view's origin if there is none
+  Offset originIn(Map<Point, Offset> stations, Iterable<Point> candidates) =>
+      stations[anchorIn(stations, candidates)] ?? Offset.zero;
+
+  /// A copy anchored at [anchor], with the same positions
+  Sketch anchoredAt(Point anchor) =>
+      Sketch(strokes: strokes, crossSections: crossSections, anchor: anchor);
+
+  /// A copy with every position moved by [offset]
+  Sketch moved(Offset offset) => Sketch(
+        strokes: [
+          for (final s in strokes)
+            Stroke(
+              points: [for (final p in s.points) p + offset],
+              color: s.color,
+              strokeWidth: s.strokeWidth,
+            ),
+        ],
+        crossSections: [for (final c in crossSections) c.moved(offset)],
+        anchor: anchor,
+      );
+
+  /// This sketch, with positions in the world coordinates of a view, made
+  /// relative to its [anchorIn] station there. Unchanged if there is none.
+  Sketch relativeTo(Map<Point, Offset> stations, Iterable<Point> candidates) {
+    final anchor = anchorIn(stations, candidates);
+    if (anchor == null) return this;
+    return moved(-stations[anchor]!).anchoredAt(anchor);
+  }
 
   /// Create a copy with an additional stroke
   Sketch addStroke(Stroke stroke) {
     if (!stroke.isVisible) return this;
-    return Sketch(strokes: [...strokes, stroke], crossSections: crossSections);
+    return Sketch(
+      strokes: [...strokes, stroke],
+      crossSections: crossSections,
+      anchor: anchor,
+    );
   }
 
   /// Create a copy without the last stroke (for undo)
@@ -86,6 +146,7 @@ class Sketch {
     return Sketch(
       strokes: strokes.sublist(0, strokes.length - 1),
       crossSections: crossSections,
+      anchor: anchor,
     );
   }
 
@@ -94,6 +155,7 @@ class Sketch {
     return Sketch(
       strokes: strokes.where((s) => s != stroke).toList(),
       crossSections: crossSections,
+      anchor: anchor,
     );
   }
 
@@ -102,6 +164,7 @@ class Sketch {
     return Sketch(
       strokes: strokes,
       crossSections: [...crossSections, crossSection],
+      anchor: anchor,
     );
   }
 
@@ -138,7 +201,11 @@ class Sketch {
     }
 
     if (!anyChanged) return null;
-    return Sketch(strokes: newStrokes, crossSections: remainingCrossSections);
+    return Sketch(
+      strokes: newStrokes,
+      crossSections: remainingCrossSections,
+      anchor: anchor,
+    );
   }
 
   /// Find stroke near a given point (for eraser)
