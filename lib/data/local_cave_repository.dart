@@ -182,6 +182,8 @@ class LocalCaveRepository implements CaveRepository {
   /// [cave] with the sketches of earlier formats, which are in world
   /// coordinates, made relative to their anchors and saved so. They are
   /// converted while the reference points are as they were drawn against.
+  /// A section that fails to save is still returned converted; it is saved
+  /// with its next change, or converted again on the next load.
   Future<Cave> _anchorSketches(
       Cave cave, Map<String, _SketchesInWorld> inWorld) async {
     final stations = SketchStations.of(cave.combinedSurvey);
@@ -192,7 +194,11 @@ class LocalCaveRepository implements CaveRepository {
       final converted = stations.anchored(section,
           outline: flags.outline, sideView: flags.sideView);
       anchored = anchored.replaceSection(converted);
-      await saveSection(cave.id, converted);
+      try {
+        await saveSection(cave.id, converted);
+      } catch (_) {
+        // Loading the cave must not fail because it could not be written
+      }
     }
     return anchored;
   }

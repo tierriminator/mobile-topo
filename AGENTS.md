@@ -197,8 +197,8 @@ Pure domain objects without serialization logic:
   - `Sketch`: Collection of strokes and cross sections, positioned
     relative to an anchor station where the view (outline or side view)
     places it, as PocketTopo does, so drawings move with the stations when
-    reference points change. Without its anchor (none yet, or the station
-    was deleted) a sketch is relative to the section's first station
+    reference points change. Without an anchor yet, a sketch is relative
+    to the section's first station
   - `SketchColors`: Available drawing colors
   - `SketchMode`: Drawing mode enum (move, draw, erase)
 
@@ -209,7 +209,12 @@ Pure domain objects without serialization logic:
 
 - **`sketch_stations.dart`**: `SketchStations`, where the stations appear
   in the outline and side view: places sketches in world coordinates for
-  exports and anchors sketches stored in world coordinates
+  exports and anchors sketches stored in world coordinates.
+  `SketchStations.following`, which `SelectionState.changeSection` applies
+  to every change, makes sketches follow survey changes: an anchor station
+  that is renamed (`Survey.renamedStationsIn`) is renamed in the sketch,
+  and when one is removed, the sketch moves to another station and stays
+  where it was drawn
 
 - **`side_view.dart`**: `SideView` lays out the extended elevation for the
   side view sketch: shots run left to right in survey direction, splays are

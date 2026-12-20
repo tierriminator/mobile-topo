@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/cave.dart';
+import '../models/sketch_stations.dart';
 
 /// Holds the currently selected section and the cave containing it
 /// across views.
@@ -27,11 +28,16 @@ class SelectionState extends ChangeNotifier {
   /// [sectionId], and returns the changed section; returns null if another
   /// section or none is selected. The change is made to the latest state of
   /// the section, so changes made from different views all keep each other.
+  /// The sketches follow survey changes to their anchor stations.
   Section? changeSection(
       String sectionId, Section Function(Section section) change) {
     final section = _selectedSection;
     if (section == null || section.id != sectionId) return null;
-    final changed = change(section);
+    final cave = _selectedCave;
+    var changed = change(section);
+    if (cave != null) {
+      changed = SketchStations.following(cave, section, changed);
+    }
     _selectedSection = changed;
     _selectedCave = _selectedCave?.replaceSection(changed);
     notifyListeners();

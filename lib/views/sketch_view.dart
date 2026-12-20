@@ -175,6 +175,17 @@ class _SketchViewState extends State<SketchView> {
       _pendingCrossSection = null;
       _currentSectionId = section.id;
       _centerViews();
+    } else {
+      // A survey change moved a sketch to another anchor; the sketches to
+      // undo to are relative to the old one
+      if (section.outlineSketch.anchor != _outlineSketch.anchor) {
+        _outlineSketch = section.outlineSketch;
+        _outlineHistory.clear();
+      }
+      if (section.sideViewSketch.anchor != _sideViewSketch.anchor) {
+        _sideViewSketch = section.sideViewSketch;
+        _sideViewHistory.clear();
+      }
     }
   }
 
