@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../controllers/settings_controller.dart';
 import '../models/settings.dart';
 import '../models/survey.dart';
@@ -63,7 +64,8 @@ class MeasurementService extends ChangeNotifier {
       distance: m.distance,
       azimuth: m.azimuth,
       inclination: m.inclination,
-      isStretch: true, // In smart mode, detector will categorize as splay or survey
+      isStretch:
+          true, // In smart mode, detector will categorize as splay or survey
     );
   }
 
@@ -102,14 +104,20 @@ class MeasurementService extends ChangeNotifier {
       timestamp: DateTime.now(),
     );
 
-    debugPrint('MeasurementService: addMeasurement called, smartMode=${_settings.smartModeEnabled}, isStretch=$isStretch');
+    debugPrint(
+      'MeasurementService: addMeasurement called, smartMode=${_settings.smartModeEnabled}, isStretch=$isStretch',
+    );
 
     if (_settings.smartModeEnabled) {
       // Use smart mode detection
       if (isStretch) {
-        debugPrint('MeasurementService: adding to stretch detector, pending=${_stretchDetector!.pendingCount}');
+        debugPrint(
+          'MeasurementService: adding to stretch detector, pending=${_stretchDetector!.pendingCount}',
+        );
         _stretchDetector!.addMeasurement(raw);
-        debugPrint('MeasurementService: after add, pending=${_stretchDetector!.pendingCount}');
+        debugPrint(
+          'MeasurementService: after add, pending=${_stretchDetector!.pendingCount}',
+        );
       } else {
         _crossSectionDetector!.addMeasurement(raw);
       }
@@ -151,14 +159,19 @@ class MeasurementService extends ChangeNotifier {
       azimuth,
       inclination,
     );
-    debugPrint('MeasurementService: calling onCrossSectionReady (${onCrossSectionReady != null})');
+    debugPrint(
+      'MeasurementService: calling onCrossSectionReady (${onCrossSectionReady != null})',
+    );
     onCrossSectionReady?.call(crossSection);
   }
 
   /// A survey shot from the current to the next station, swapped for
   /// backward shots
   MeasuredDistance _surveyShot(
-      double distance, double azimuth, double inclination) {
+    double distance,
+    double azimuth,
+    double inclination,
+  ) {
     final backward = _settings.shotDirection == ShotDirection.backward;
     final current = currentStation;
     final next = nextStation;
@@ -174,14 +187,22 @@ class MeasurementService extends ChangeNotifier {
   void _emitStretch(double distance, double azimuth, double inclination) {
     debugPrint('MeasurementService: _emitStretch called');
     final stretch = _surveyShot(distance, azimuth, inclination);
-    debugPrint('MeasurementService: calling onStretchReady (${onStretchReady != null}), stretch=$stretch');
+    debugPrint(
+      'MeasurementService: calling onStretchReady (${onStretchReady != null}), stretch=$stretch',
+    );
     onStretchReady?.call(stretch);
   }
 
-  void _emitTripleReplacement(double distance, double azimuth, double inclination) {
+  void _emitTripleReplacement(
+    double distance,
+    double azimuth,
+    double inclination,
+  ) {
     debugPrint('MeasurementService: _emitTripleReplacement called');
     final stretch = _surveyShot(distance, azimuth, inclination);
-    debugPrint('MeasurementService: calling onTripleReplace (${onTripleReplace != null}), remove 3, add $stretch');
+    debugPrint(
+      'MeasurementService: calling onTripleReplace (${onTripleReplace != null}), remove 3, add $stretch',
+    );
     onTripleReplace?.call(3, stretch);
   }
 

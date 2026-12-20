@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../controllers/settings_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../models/cave.dart';
@@ -97,8 +98,9 @@ class _TripPageState extends State<TripPage> {
     _settings = context.read<SettingsController>().settings;
     _date = widget.trip.date;
     _autoDeclination = widget.trip.autoDeclination;
-    _declinationText =
-        formatNumber(_settings.angleUnit.fromDegrees(widget.trip.declination));
+    _declinationText = formatNumber(
+      _settings.angleUnit.fromDegrees(widget.trip.declination),
+    );
     _declinationController = TextEditingController(text: _declinationText);
     _commentController = TextEditingController(text: widget.trip.comment);
   }
@@ -132,13 +134,15 @@ class _TripPageState extends State<TripPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          content:
-              Text(l10n.tripMakeActiveOtherDay(tripDateText(context, _date))),
+          content: Text(
+            l10n.tripMakeActiveOtherDay(tripDateText(context, _date)),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(
-                  MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+                MaterialLocalizations.of(dialogContext).cancelButtonLabel,
+              ),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -167,16 +171,17 @@ class _TripPageState extends State<TripPage> {
   }
 
   Trip get _edited => widget.trip.copyWith(
-        date: _date,
-        declination: _declination,
-        autoDeclination: _autoDeclination,
-        comment: _commentController.text.trim(),
-        activatedAt: _activatedAt,
-      );
+    date: _date,
+    declination: _declination,
+    autoDeclination: _autoDeclination,
+    comment: _commentController.text.trim(),
+    activatedAt: _activatedAt,
+  );
 
   /// The automatic declination for the date shown, in degrees
-  num get _computedDeclination => widget.cave
-      .declinationOf(widget.trip.copyWith(date: _date, autoDeclination: true));
+  num get _computedDeclination => widget.cave.declinationOf(
+    widget.trip.copyWith(date: _date, autoDeclination: true),
+  );
 
   /// Switches between automatic and manual declination. A manual
   /// declination not changed yet starts from the computed one.
@@ -185,17 +190,16 @@ class _TripPageState extends State<TripPage> {
       _autoDeclination = auto;
       if (!auto && _declinationController.text == _declinationText) {
         _declinationController.text = formatNumber(
-            _settings.angleUnit.fromDegrees(_computedDeclination),
-            decimals: 1);
+          _settings.angleUnit.fromDegrees(_computedDeclination),
+          decimals: 1,
+        );
       }
     });
   }
 
   /// The automatic declination in the angle unit
-  String get _autoDeclinationText => '${formatNumber(
-        _settings.angleUnit.fromDegrees(_computedDeclination),
-        decimals: 1,
-      )}${_settings.angleUnit.symbol}';
+  String get _autoDeclinationText =>
+      '${formatNumber(_settings.angleUnit.fromDegrees(_computedDeclination), decimals: 1)}${_settings.angleUnit.symbol}';
 
   @override
   Widget build(BuildContext context) {
@@ -216,8 +220,8 @@ class _TripPageState extends State<TripPage> {
             SelectableText(
               '${l10n.tripId}: ${widget.trip.id}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,

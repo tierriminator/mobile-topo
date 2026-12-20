@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../controllers/history.dart';
 import '../controllers/selection_state.dart';
 import '../controllers/settings_controller.dart';
@@ -111,8 +113,10 @@ class _SketchViewState extends State<SketchView> {
   /// Switches to the outline or side view another view asked for, and
   /// centres on and selects the station if it belongs to the section
   void _onNavigation() {
-    final request = _viewNavigation
-        .take({NavigationTarget.outline, NavigationTarget.sideView});
+    final request = _viewNavigation.take({
+      NavigationTarget.outline,
+      NavigationTarget.sideView,
+    });
     if (request == null) return;
     setState(() {
       _viewMode = request.target == NavigationTarget.outline
@@ -202,13 +206,17 @@ class _SketchViewState extends State<SketchView> {
     final stations = sectionSurvey.stations;
     final allPositions = caveSurvey.computeStationPositions();
     _positions = Map.fromEntries(
-        allPositions.entries.where((e) => stations.contains(e.key)));
+      allPositions.entries.where((e) => stations.contains(e.key)),
+    );
 
     final planPositions = allPositions.map((k, v) => MapEntry(k, v.plan));
     Offset? planSplayEnd(MeasuredDistance splay) =>
         _planSplayEnd(allPositions, splay);
-    _outlineDrawing =
-        _SurveyDrawing.of(sectionSurvey, planPositions, planSplayEnd);
+    _outlineDrawing = _SurveyDrawing.of(
+      sectionSurvey,
+      planPositions,
+      planSplayEnd,
+    );
     final otherSections = [
       ...?cave?.allSections.where((s) => s.id != section.id),
     ];
@@ -225,12 +233,14 @@ class _SketchViewState extends State<SketchView> {
       for (final station in _outlineDrawing.stations.keys)
         equivalents[station] ?? station,
     };
-    _outlineRestDrawing = _SurveyDrawing.of(
-            cave?.corrected(restSurvey) ?? restSurvey,
-            planPositions,
-            planSplayEnd)
-        .withoutStations((station) =>
-            sectionDrawn.contains(equivalents[station] ?? station));
+    _outlineRestDrawing =
+        _SurveyDrawing.of(
+          cave?.corrected(restSurvey) ?? restSurvey,
+          planPositions,
+          planSplayEnd,
+        ).withoutStations(
+          (station) => sectionDrawn.contains(equivalents[station] ?? station),
+        );
     final sideView = SideView.of(caveSurvey, allPositions);
     _sideViewDrawing = _SurveyDrawing.of(
       sectionSurvey,
@@ -244,19 +254,21 @@ class _SketchViewState extends State<SketchView> {
 
   /// The end of a splay or cross section shot in the plan view
   static Offset? _planSplayEnd(
-      Map<Point, StationPosition> positions, MeasuredDistance splay) {
+    Map<Point, StationPosition> positions,
+    MeasuredDistance splay,
+  ) {
     final from = positions[splay.from];
     if (from == null) return null;
     final azimuth = splay.azimut.toDouble() * math.pi / 180;
-    final horizontal = splay.distance.toDouble() *
+    final horizontal =
+        splay.distance.toDouble() *
         math.cos(splay.inclination.toDouble() * math.pi / 180);
     return from.plan +
         Offset(horizontal * math.sin(azimuth), -horizontal * math.cos(azimuth));
   }
 
-  _SurveyDrawing get _drawing => _viewMode == SketchViewMode.outline
-      ? _outlineDrawing
-      : _sideViewDrawing;
+  _SurveyDrawing get _drawing =>
+      _viewMode == SketchViewMode.outline ? _outlineDrawing : _sideViewDrawing;
 
   /// Where the section's stations appear in the current view, in world
   /// coordinates
@@ -294,19 +306,25 @@ class _SketchViewState extends State<SketchView> {
     if (_pendingCrossSection case final pending?) {
       _currentHistory.record(_currentSketch);
       setState(() {
-        _currentSketch = _anchoredSketch.addCrossSection(CrossSection(
-          station: pending.station,
-          position: _screenToSketch(details.localPosition),
-          kind: pending.kind,
-        ));
+        _currentSketch = _anchoredSketch.addCrossSection(
+          CrossSection(
+            station: pending.station,
+            position: _screenToSketch(details.localPosition),
+            kind: pending.kind,
+          ),
+        );
         _pendingCrossSection = null;
       });
       _saveSketch();
       return;
     }
     final tapped = stationAt(
-        _stationPositions, details.localPosition, _transform, _canvasSize,
-        drawn: _drawnStations);
+      _stationPositions,
+      details.localPosition,
+      _transform,
+      _canvasSize,
+      drawn: _drawnStations,
+    );
     setState(() => _selectedStation = tapped);
   }
 
@@ -349,10 +367,16 @@ class _SketchViewState extends State<SketchView> {
 
   /// Opens the context menu of the station at [localPosition], if any
   Future<void> _openStationMenu(
-      Offset localPosition, Offset globalPosition) async {
-    final station =
-        stationAt(_stationPositions, localPosition, _transform, _canvasSize,
-            drawn: _drawnStations);
+    Offset localPosition,
+    Offset globalPosition,
+  ) async {
+    final station = stationAt(
+      _stationPositions,
+      localPosition,
+      _transform,
+      _canvasSize,
+      drawn: _drawnStations,
+    );
     final survey = context.read<SelectionState>().selectedSection?.survey;
     if (station == null || survey == null) return;
 
@@ -365,22 +389,27 @@ class _SketchViewState extends State<SketchView> {
     final action = await showMenu<VoidCallback>(
       context: context,
       position: RelativeRect.fromRect(
-          globalPosition & Size.zero, Offset.zero & overlay.size),
+        globalPosition & Size.zero,
+        Offset.zero & overlay.size,
+      ),
       items: items,
     );
     action?.call();
   }
 
   List<PopupMenuEntry<VoidCallback>> _stationMenuItems(
-      Point station, Survey survey) {
+    Point station,
+    Survey survey,
+  ) {
     final l10n = AppLocalizations.of(context)!;
     PopupMenuItem<VoidCallback> crossSectionItem(
-            CrossSectionKind kind, String label) =>
-        PopupMenuItem(
-          value: () => setState(() =>
-              _pendingCrossSection = (station: station, kind: kind)),
-          child: Text(label),
-        );
+      CrossSectionKind kind,
+      String label,
+    ) => PopupMenuItem(
+      value: () =>
+          setState(() => _pendingCrossSection = (station: station, kind: kind)),
+      child: Text(label),
+    );
 
     return [
       if (_viewMode == SketchViewMode.sideView) ...[
@@ -396,11 +425,15 @@ class _SketchViewState extends State<SketchView> {
         ),
       ],
       crossSectionItem(
-          CrossSectionKind.vertical, l10n.sketchCrossSectionVertical),
+        CrossSectionKind.vertical,
+        l10n.sketchCrossSectionVertical,
+      ),
       // As in PocketTopo, only the side view offers horizontal ones
       if (_viewMode == SketchViewMode.sideView)
         crossSectionItem(
-            CrossSectionKind.horizontal, l10n.sketchCrossSectionHorizontal),
+          CrossSectionKind.horizontal,
+          l10n.sketchCrossSectionHorizontal,
+        ),
       const PopupMenuDivider(),
       PopupMenuItem(
         value: () => _viewNavigation.show(station, NavigationTarget.data),
@@ -412,8 +445,7 @@ class _SketchViewState extends State<SketchView> {
       ),
       if (_viewMode == SketchViewMode.outline)
         PopupMenuItem(
-          value: () =>
-              _viewNavigation.show(station, NavigationTarget.sideView),
+          value: () => _viewNavigation.show(station, NavigationTarget.sideView),
           child: Text(l10n.navigateToSideView),
         )
       else
@@ -426,17 +458,21 @@ class _SketchViewState extends State<SketchView> {
 
   /// Changes the selected section's survey data and saves it
   void _updateSurvey(Survey Function(Survey survey) change) {
-    _changeSection((section) => section.copyWith(
-          survey: change(section.survey),
-          modifiedAt: DateTime.now(),
-        ));
+    _changeSection(
+      (section) => section.copyWith(
+        survey: change(section.survey),
+        modifiedAt: DateTime.now(),
+      ),
+    );
   }
 
   void _centerViews() {
-    _outlineTransform =
-        _outlineTransform.centeredOn(_outlineDrawing.stations.values);
-    _sideViewTransform =
-        _sideViewTransform.centeredOn(_sideViewDrawing.stations.values);
+    _outlineTransform = _outlineTransform.centeredOn(
+      _outlineDrawing.stations.values,
+    );
+    _sideViewTransform = _sideViewTransform.centeredOn(
+      _sideViewDrawing.stations.values,
+    );
   }
 
   Sketch get _currentSketch =>
@@ -462,10 +498,7 @@ class _SketchViewState extends State<SketchView> {
         final position = _screenToSketch(details.localFocalPoint);
         _currentHistory.record(_currentSketch);
         setState(() {
-          _currentStroke = Stroke(
-            points: [position],
-            color: _currentColor,
-          );
+          _currentStroke = Stroke(points: [position], color: _currentColor);
         });
       } else if (_sketchMode == SketchMode.erase) {
         _currentHistory.record(_currentSketch);
@@ -477,7 +510,9 @@ class _SketchViewState extends State<SketchView> {
   void _onScaleUpdate(ScaleUpdateDetails details) {
     // Fingers pinched onto one point keep the scale
     final scale = details.scale > 0 ? details.scale : _gestureScale;
-    if (_sketchMode == SketchMode.draw && details.pointerCount == 1 && _currentStroke != null) {
+    if (_sketchMode == SketchMode.draw &&
+        details.pointerCount == 1 &&
+        _currentStroke != null) {
       final position = _screenToSketch(details.localFocalPoint);
       setState(() {
         _currentStroke = _currentStroke!.addPoint(position);
@@ -486,8 +521,12 @@ class _SketchViewState extends State<SketchView> {
       _eraseAt(details.localFocalPoint);
     } else if (_sketchMode == SketchMode.move || details.pointerCount > 1) {
       setState(() {
-        _transform = _transform.pinched(_gestureFocalPoint,
-            details.localFocalPoint, scale / _gestureScale, _canvasSize);
+        _transform = _transform.pinched(
+          _gestureFocalPoint,
+          details.localFocalPoint,
+          scale / _gestureScale,
+          _canvasSize,
+        );
       });
     }
     _gestureFocalPoint = details.localFocalPoint;
@@ -504,13 +543,14 @@ class _SketchViewState extends State<SketchView> {
     // A stroke being drawn ends here: its next point would be under the new
     // transform, running a line across the sketch
     _finishStroke();
-    setState(
-        () => _transform = _transform.zoomedAtCenter(_canvasSize, factor));
+    setState(() => _transform = _transform.zoomedAtCenter(_canvasSize, factor));
   }
 
   void _eraseAt(Offset screenPos) {
     final newSketch = _currentSketch.eraseAt(
-        _screenToSketch(screenPos), 15 / _transform.scale);
+      _screenToSketch(screenPos),
+      15 / _transform.scale,
+    );
     if (newSketch != null) {
       setState(() {
         _currentSketch = newSketch;
@@ -535,11 +575,13 @@ class _SketchViewState extends State<SketchView> {
   /// Puts both sketches into the latest state of the selected section and
   /// saves it
   void _saveSketch() {
-    _changeSection((section) => section.copyWith(
-          outlineSketch: _outlineSketch,
-          sideViewSketch: _sideViewSketch,
-          modifiedAt: DateTime.now(),
-        ));
+    _changeSection(
+      (section) => section.copyWith(
+        outlineSketch: _outlineSketch,
+        sideViewSketch: _sideViewSketch,
+        modifiedAt: DateTime.now(),
+      ),
+    );
   }
 
   /// Applies [change] to the latest state of the selected section and saves
@@ -596,7 +638,10 @@ class _SketchViewState extends State<SketchView> {
   /// What to do to place a chosen cross section, the selected station's ID
   /// and coordinates, or else the scale
   String _statusText(
-      AppLocalizations l10n, double pixelsPerMm, LengthUnit lengthUnit) {
+    AppLocalizations l10n,
+    double pixelsPerMm,
+    LengthUnit lengthUnit,
+  ) {
     if (_pendingCrossSection case final pending?) {
       return l10n.sketchPlaceCrossSection(pending.station.toString());
     }
@@ -636,8 +681,8 @@ class _SketchViewState extends State<SketchView> {
             Text(
               l10n.sketchViewNoSection,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -731,8 +776,7 @@ class _SketchViewState extends State<SketchView> {
                 mode: SketchMode.move,
                 tooltip: l10n.sketchModeMove,
               ),
-              for (final color in SketchColors.all)
-                _buildColorButton(color),
+              for (final color in SketchColors.all) _buildColorButton(color),
               _buildModeButton(
                 icon: Icons.cleaning_services,
                 mode: SketchMode.erase,
@@ -748,13 +792,16 @@ class _SketchViewState extends State<SketchView> {
                   child: Text(
                     l10n.sketchViewNoData,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 )
               : LayoutBuilder(
                   builder: (context, constraints) {
-                    _canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
+                    _canvasSize = Size(
+                      constraints.maxWidth,
+                      constraints.maxHeight,
+                    );
                     return Stack(
                       children: [
                         Listener(
@@ -765,21 +812,27 @@ class _SketchViewState extends State<SketchView> {
                             onScaleEnd: _onScaleEnd,
                             // Stations are tapped and their menu opened only
                             // in move mode, as in PocketTopo
-                            onTapUp:
-                                _sketchMode == SketchMode.move ? _onTapUp : null,
+                            onTapUp: _sketchMode == SketchMode.move
+                                ? _onTapUp
+                                : null,
                             onLongPressStart: _sketchMode == SketchMode.move
                                 ? (d) => _openStationMenu(
-                                    d.localPosition, d.globalPosition)
+                                    d.localPosition,
+                                    d.globalPosition,
+                                  )
                                 : null,
                             onSecondaryTapUp: _sketchMode == SketchMode.move
                                 ? (d) => _openStationMenu(
-                                    d.localPosition, d.globalPosition)
+                                    d.localPosition,
+                                    d.globalPosition,
+                                  )
                                 : null,
                             child: ClipRect(
                               child: CustomPaint(
                                 painter: _SketchPainter(
                                   drawing: _drawing,
-                                  background: _showAll &&
+                                  background:
+                                      _showAll &&
                                           _viewMode == SketchViewMode.outline
                                       ? _outlineRestDrawing
                                       : null,
@@ -790,8 +843,10 @@ class _SketchViewState extends State<SketchView> {
                                   crossSections: _crossSectionDrawings,
                                   currentStroke: _currentStroke,
                                   transform: _transform,
-                                  gridSpacing:
-                                      _gridSpacing(settings, pixelsPerMm),
+                                  gridSpacing: _gridSpacing(
+                                    settings,
+                                    pixelsPerMm,
+                                  ),
                                 ),
                                 size: Size.infinite,
                               ),
@@ -932,8 +987,7 @@ class _SurveyDrawing {
     return _SurveyDrawing(
       stations: {
         for (final station in survey.distinctStations)
-          if (stationPositions[station] case final position?)
-            station: position,
+          if (stationPositions[station] case final position?) station: position,
       },
       shots: shots,
       splays: splays,
@@ -996,17 +1050,24 @@ class _SketchPainter extends CustomPainter {
       ..color = Colors.grey.shade300
       ..strokeWidth = 1.0;
     final topLeft = transform.screenToWorld(Offset.zero, size);
-    final bottomRight = transform.screenToWorld(size.bottomRight(Offset.zero), size);
+    final bottomRight = transform.screenToWorld(
+      size.bottomRight(Offset.zero),
+      size,
+    );
 
-    for (var i = (topLeft.dx / spacing).ceil();
-        i * spacing <= bottomRight.dx;
-        i++) {
+    for (
+      var i = (topLeft.dx / spacing).ceil();
+      i * spacing <= bottomRight.dx;
+      i++
+    ) {
       final x = _worldToScreen(Offset(i * spacing, 0), size).dx;
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     }
-    for (var i = (topLeft.dy / spacing).ceil();
-        i * spacing <= bottomRight.dy;
-        i++) {
+    for (
+      var i = (topLeft.dy / spacing).ceil();
+      i * spacing <= bottomRight.dy;
+      i++
+    ) {
       final y = _worldToScreen(Offset(0, i * spacing), size).dy;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
@@ -1023,9 +1084,9 @@ class _SketchPainter extends CustomPainter {
     required Color splayColor,
   }) {
     List<(Offset, Offset)> onScreen(List<(Offset, Offset)> lines) => [
-          for (final (from, to) in lines)
-            (_worldToScreen(from, size), _worldToScreen(to, size)),
-        ];
+      for (final (from, to) in lines)
+        (_worldToScreen(from, size), _worldToScreen(to, size)),
+    ];
 
     paintLines(
       canvas,
@@ -1058,14 +1119,29 @@ class _SketchPainter extends CustomPainter {
     if (gridSpacing case final spacing?) _drawGrid(canvas, size, spacing);
 
     // The rest of the cave in black, as in the map view
-    final markers = StationMarkers(size,
-        selected: selectedStation, drawn: drawnStations);
+    final markers = StationMarkers(
+      size,
+      selected: selectedStation,
+      drawn: drawnStations,
+    );
     if (background case final background?) {
-      _drawSurvey(canvas, size, background, markers,
-          color: Colors.black, splayColor: Colors.grey);
+      _drawSurvey(
+        canvas,
+        size,
+        background,
+        markers,
+        color: Colors.black,
+        splayColor: Colors.grey,
+      );
     }
-    _drawSurvey(canvas, size, drawing, markers,
-        color: Colors.red, splayColor: Colors.orange);
+    _drawSurvey(
+      canvas,
+      size,
+      drawing,
+      markers,
+      color: Colors.red,
+      splayColor: Colors.orange,
+    );
     markers.paint(canvas);
 
     final crossSectionPaint = Paint()
@@ -1075,11 +1151,16 @@ class _SketchPainter extends CustomPainter {
     for (final crossSection in crossSections) {
       final center = _worldToScreen(crossSection.position, size);
       for (final end in crossSection.ends) {
-        canvas.drawLine(
-            center, _worldToScreen(end, size), crossSectionPaint);
+        canvas.drawLine(center, _worldToScreen(end, size), crossSectionPaint);
       }
-      paintStation(canvas, center, crossSection.station,
-          color: Colors.red, selected: false, radius: 3);
+      paintStation(
+        canvas,
+        center,
+        crossSection.station,
+        color: Colors.red,
+        selected: false,
+        radius: 3,
+      );
     }
 
     for (final stroke in sketch.strokes) {

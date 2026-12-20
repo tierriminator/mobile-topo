@@ -41,9 +41,7 @@ class CrossSection {
     Iterable<MeasuredDistance> splays, {
     required double azimuth,
   }) {
-    return [
-      for (final splay in splays) position + _project(splay, azimuth),
-    ];
+    return [for (final splay in splays) position + _project(splay, azimuth)];
   }
 
   Offset _project(MeasuredDistance splay, double azimuth) {
@@ -58,8 +56,10 @@ class CrossSection {
       case CrossSectionKind.horizontal:
         // From above with east to the right and north up, like the outline
         final splayAzimuth = splay.azimut.toDouble() * math.pi / 180;
-        return Offset(horizontal * math.sin(splayAzimuth),
-            -horizontal * math.cos(splayAzimuth));
+        return Offset(
+          horizontal * math.sin(splayAzimuth),
+          -horizontal * math.cos(splayAzimuth),
+        );
     }
   }
 

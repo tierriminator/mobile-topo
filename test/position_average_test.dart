@@ -3,15 +3,19 @@ import 'package:mobile_topo/services/location_service.dart';
 import 'package:mobile_topo/services/position_average.dart';
 
 void main() {
-  LocationFix fix(double latitude, double longitude,
-          {double accuracy = 5, double? altitude, double? altitudeAccuracy}) =>
-      LocationFix(
-        latitude: latitude,
-        longitude: longitude,
-        accuracy: accuracy,
-        altitude: altitude,
-        altitudeAccuracy: altitudeAccuracy,
-      );
+  LocationFix fix(
+    double latitude,
+    double longitude, {
+    double accuracy = 5,
+    double? altitude,
+    double? altitudeAccuracy,
+  }) => LocationFix(
+    latitude: latitude,
+    longitude: longitude,
+    accuracy: accuracy,
+    altitude: altitude,
+    altitudeAccuracy: altitudeAccuracy,
+  );
 
   test('is empty at first', () {
     final average = PositionAverage();

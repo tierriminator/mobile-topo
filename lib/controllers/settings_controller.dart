@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/coordinate_system.dart';
 import '../models/settings.dart';
 
@@ -7,7 +8,7 @@ class SettingsController extends ChangeNotifier {
   Settings _settings;
 
   SettingsController([Settings? initialSettings])
-      : _settings = initialSettings ?? const Settings();
+    : _settings = initialSettings ?? const Settings();
 
   Settings get settings => _settings;
 
@@ -68,7 +69,8 @@ class SettingsController extends ChangeNotifier {
     }
   }
 
-  String? get lastConnectedDeviceAddress => _settings.lastConnectedDeviceAddress;
+  String? get lastConnectedDeviceAddress =>
+      _settings.lastConnectedDeviceAddress;
   String? get lastConnectedDeviceName => _settings.lastConnectedDeviceName;
 
   /// Store the last connected device for auto-connect

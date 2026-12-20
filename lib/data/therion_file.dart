@@ -49,9 +49,11 @@ class TherionFile {
           current = cs;
         }
         final horizontal = cs == _longLatCs ? _degrees : _length;
-        out.writeln('    fix ${ref.id} ${horizontal(ref.east)} '
-            '${horizontal(ref.north)} ${_length(ref.altitude)}'
-            '${_comment(ref.comment)}');
+        out.writeln(
+          '    fix ${ref.id} ${horizontal(ref.east)} '
+          '${horizontal(ref.north)} ${_length(ref.altitude)}'
+          '${_comment(ref.comment)}',
+        );
       }
       out.writeln('  endcentreline');
     }
@@ -71,10 +73,12 @@ class TherionFile {
       // Therion turns to grid north itself; manual ones are against map
       // north, as in PocketTopo.
       out
-        ..writeln(trip != null && trip.autoDeclination
-            ? '    declination '
-                '${_angle(cave.automaticDeclination(trip.date))} degrees'
-            : '    grid-angle ${_angle(trip?.declination ?? 0)} degrees')
+        ..writeln(
+          trip != null && trip.autoDeclination
+              ? '    declination '
+                    '${_angle(cave.automaticDeclination(trip.date))} degrees'
+              : '    grid-angle ${_angle(trip?.declination ?? 0)} degrees',
+        )
         ..writeln('    data normal from to length compass clino');
       bool? flipped;
       for (final s in stretches) {
@@ -83,9 +87,11 @@ class TherionFile {
           flipped = s.flipped;
           out.writeln('    extend ${s.flipped ? 'left' : 'right'}');
         }
-        out.writeln('    ${s.from} ${to ?? '-'} ${_length(s.distance)} '
-            '${_angle(s.azimut)} ${_angle(s.inclination)}'
-            '${_comment(s.comment)}');
+        out.writeln(
+          '    ${s.from} ${to ?? '-'} ${_length(s.distance)} '
+          '${_angle(s.azimut)} ${_angle(s.inclination)}'
+          '${_comment(s.comment)}',
+        );
       }
       out.writeln('  endcentreline');
     }
@@ -108,12 +114,14 @@ class TherionFile {
     if (references.isNotEmpty) {
       out.writeln('FIX');
       for (final ref in references) {
-        out.writeln([
-          ref.id,
-          _length(ref.east),
-          _length(ref.north),
-          _length(ref.altitude),
-        ].join('\t'));
+        out.writeln(
+          [
+            ref.id,
+            _length(ref.east),
+            _length(ref.north),
+            _length(ref.altitude),
+          ].join('\t'),
+        );
       }
     }
 
@@ -128,24 +136,30 @@ class TherionFile {
       var flipped = false;
       for (final s in stretches) {
         if (s.to != null) flipped = s.flipped;
-        out.writeln([
-          s.from,
-          s.to ?? '',
-          _angle(s.azimut),
-          _angle(s.inclination),
-          _length(s.distance),
-          flipped ? '<' : '>',
-        ].join('\t'));
+        out.writeln(
+          [
+            s.from,
+            s.to ?? '',
+            _angle(s.azimut),
+            _angle(s.inclination),
+            _length(s.distance),
+            flipped ? '<' : '>',
+          ].join('\t'),
+        );
       }
     }
 
     final caveSurvey = cave.combinedSurvey;
     final positions = caveSurvey.computeStationPositions();
     final stations = SketchStations.of(caveSurvey, positions);
-    final survey = cave.corrected(Survey(
-      stretches: [for (final s in sections) ...s.survey.stretches],
-      referencePoints: [for (final s in sections) ...s.survey.referencePoints],
-    ));
+    final survey = cave.corrected(
+      Survey(
+        stretches: [for (final s in sections) ...s.survey.stretches],
+        referencePoints: [
+          for (final s in sections) ...s.survey.referencePoints,
+        ],
+      ),
+    );
 
     _writeDrawing(
       out,
@@ -170,7 +184,9 @@ class TherionFile {
   /// cave's trips; stretches of no known trip come last. Within a trip,
   /// stretches keep the order of the sections and of their data.
   static List<(Trip?, List<MeasuredDistance>)> _byTrip(
-      Cave cave, List<Section> sections) {
+    Cave cave,
+    List<Section> sections,
+  ) {
     final byTrip = <String?, List<MeasuredDistance>>{};
     for (final section in sections) {
       for (final stretch in section.survey.stretches) {
@@ -204,12 +220,14 @@ class TherionFile {
   /// computed from them
   static List<ReferencePoint> _references(Cave cave, List<Section> sections) =>
       cave
-          .corrected(Survey(
-            stretches: const [],
-            referencePoints: [
-              for (final s in sections) ...s.survey.referencePoints
-            ],
-          ))
+          .corrected(
+            Survey(
+              stretches: const [],
+              referencePoints: [
+                for (final s in sections) ...s.survey.referencePoints,
+              ],
+            ),
+          )
           .referencePoints;
 
   /// The declination against grid north applied to the stretches of
@@ -260,26 +278,31 @@ class TherionFile {
 
   /// The end of a splay in the plan, in world coordinates
   static Offset? _planSplayEnd(
-      Map<Point, StationPosition> positions, MeasuredDistance splay) {
+    Map<Point, StationPosition> positions,
+    MeasuredDistance splay,
+  ) {
     final from = positions[splay.from];
     if (from == null) return null;
     final azimuth = splay.azimut.toDouble() * math.pi / 180;
-    final horizontal = splay.distance.toDouble() *
+    final horizontal =
+        splay.distance.toDouble() *
         math.cos(splay.inclination.toDouble() * math.pi / 180);
-    return Offset(from.east + horizontal * math.sin(azimuth),
-        -(from.north + horizontal * math.cos(azimuth)));
+    return Offset(
+      from.east + horizontal * math.sin(azimuth),
+      -(from.north + horizontal * math.cos(azimuth)),
+    );
   }
 
   /// PocketTopo's name of a drawing color
   static String _colorName(Color color) => switch (color) {
-        SketchColors.gray => 'GRAY',
-        SketchColors.brown => 'BROWN',
-        SketchColors.blue => 'BLUE',
-        SketchColors.red => 'RED',
-        SketchColors.green => 'GREEN',
-        SketchColors.orange => 'ORANGE',
-        _ => 'BLACK',
-      };
+    SketchColors.gray => 'GRAY',
+    SketchColors.brown => 'BROWN',
+    SketchColors.blue => 'BLUE',
+    SketchColors.red => 'RED',
+    SketchColors.green => 'GREEN',
+    SketchColors.orange => 'ORANGE',
+    _ => 'BLACK',
+  };
 
   /// [name] as a Therion keyword: letters, digits, `_`, `-` and `/`, not
   /// starting with `-`
@@ -298,10 +321,10 @@ class TherionFile {
       comment == null ? '' : ' # ${comment.replaceAll('\n', ' ')}';
 
   static String _date(DateTime date, String separator) => [
-        date.year.toString().padLeft(4, '0'),
-        date.month.toString().padLeft(2, '0'),
-        date.day.toString().padLeft(2, '0'),
-      ].join(separator);
+    date.year.toString().padLeft(4, '0'),
+    date.month.toString().padLeft(2, '0'),
+    date.day.toString().padLeft(2, '0'),
+  ].join(separator);
 
   static String _length(num metres) => metres.toStringAsFixed(3);
 

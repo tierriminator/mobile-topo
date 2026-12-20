@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../controllers/history.dart';
 import '../controllers/selection_state.dart';
 import '../controllers/settings_controller.dart';
@@ -65,8 +66,9 @@ class _DataViewState extends State<DataView> {
     final survey = _caveSurvey(section.survey);
 
     var mode = DataViewMode.stretches;
-    var index = survey.stretches
-        .indexWhere((s) => s.to != null && s.station == station);
+    var index = survey.stretches.indexWhere(
+      (s) => s.to != null && s.station == station,
+    );
     if (index < 0) {
       index = survey.referencePoints.indexWhere((p) => p.id == station);
       if (index >= 0) mode = DataViewMode.referencePoints;
@@ -84,9 +86,8 @@ class _DataViewState extends State<DataView> {
     final section = context.read<SelectionState>().selectedSection;
     final index = station == null || section == null
         ? -1
-        : _caveSurvey(section.survey)
-            .referencePoints
-            .indexWhere((p) => p.id == station);
+        : _caveSurvey(section.survey).referencePoints
+              .indexWhere((p) => p.id == station);
     if (index >= 0) {
       _showRow(DataViewMode.referencePoints, index);
     } else {
@@ -146,19 +147,29 @@ class _DataViewState extends State<DataView> {
   }
 
   Future<void> _addMeasuredStretch(
-      String sectionId, MeasuredDistance stretch) async {
-    await _changeSurvey(sectionId,
-        (survey) => survey.addStretch(stretch.copyWith(tripId: _activeTripId)));
+    String sectionId,
+    MeasuredDistance stretch,
+  ) async {
+    await _changeSurvey(
+      sectionId,
+      (survey) => survey.addStretch(stretch.copyWith(tripId: _activeTripId)),
+    );
   }
 
   /// Replaces the last [removeCount] splays with the survey shot smart mode
   /// detected in them
   Future<void> _replaceWithSurveyShot(
-      String sectionId, int removeCount, MeasuredDistance stretch) async {
+    String sectionId,
+    int removeCount,
+    MeasuredDistance stretch,
+  ) async {
     await _changeSurvey(
-        sectionId,
-        (survey) => survey.replaceLastNWithStretch(
-            removeCount, stretch.copyWith(tripId: _activeTripId)));
+      sectionId,
+      (survey) => survey.replaceLastNWithStretch(
+        removeCount,
+        stretch.copyWith(tripId: _activeTripId),
+      ),
+    );
   }
 
   /// Applies [change] to the latest survey of the section with [sectionId],
@@ -186,20 +197,27 @@ class _DataViewState extends State<DataView> {
   }
 
   Future<void> _undo(Section section) async {
-    await _changeSurvey(section.id, (survey) => _history.undo(survey) ?? survey,
-        recordHistory: false);
+    await _changeSurvey(
+      section.id,
+      (survey) => _history.undo(survey) ?? survey,
+      recordHistory: false,
+    );
   }
 
   Future<void> _redo(Section section) async {
-    await _changeSurvey(section.id, (survey) => _history.redo(survey) ?? survey,
-        recordHistory: false);
+    await _changeSurvey(
+      section.id,
+      (survey) => _history.redo(survey) ?? survey,
+      recordHistory: false,
+    );
   }
 
   Future<void> _addStretch(Section section) async {
     await _changeSurvey(section.id, (survey) {
       final from = _caveSurvey(survey).lastStation ?? _defaultStation;
       return survey.addStretch(
-          MeasuredDistance(from, from.next, 0, 0, 0, tripId: _activeTripId));
+        MeasuredDistance(from, from.next, 0, 0, 0, tripId: _activeTripId),
+      );
     });
   }
 
@@ -221,7 +239,9 @@ class _DataViewState extends State<DataView> {
         to = from.next;
       }
       return survey.insertStretchAt(
-          index, MeasuredDistance(from, to, 0, 0, 0, tripId: _activeTripId));
+        index,
+        MeasuredDistance(from, to, 0, 0, 0, tripId: _activeTripId),
+      );
     });
   }
 
@@ -231,28 +251,34 @@ class _DataViewState extends State<DataView> {
     MeasuredDistance stretch,
   ) async {
     await _changeSurvey(
-        section.id, (survey) => survey.updateStretchAt(index, stretch));
+      section.id,
+      (survey) => survey.updateStretchAt(index, stretch),
+    );
   }
 
   Future<void> _deleteStretches(Section section, Set<int> indices) async {
     await _changeSurvey(
-        section.id, (survey) => survey.removeStretchesAt(indices));
+      section.id,
+      (survey) => survey.removeStretchesAt(indices),
+    );
   }
 
   /// Switches a survey shot between forward and backward, as PocketTopo's
   /// "Shot -> / <-" does on survey shots
   Future<void> _flipShot(Section section, int index) async {
     await _changeSurvey(
-        section.id,
-        (survey) =>
-            survey.updateStretchAt(index, survey.stretches[index].reversed()));
+      section.id,
+      (survey) =>
+          survey.updateStretchAt(index, survey.stretches[index].reversed()),
+    );
   }
 
   /// Turns a cross section into a survey shot in the direction the options
   /// set, as PocketTopo's "Shot -> / <-" does on cross sections, and
   /// renumbers the following rows to continue from the new station
   Future<void> _toSurveyShot(Section section, int index) async {
-    final backward = context.read<SettingsController>().shotDirection ==
+    final backward =
+        context.read<SettingsController>().shotDirection ==
         ShotDirection.backward;
     await _changeSurvey(section.id, (survey) {
       final shot = survey.stretches[index].toSurveyShot(backward: backward);
@@ -268,24 +294,29 @@ class _DataViewState extends State<DataView> {
   /// most recently measured station of the cave without one, or else at
   /// the default station, in the cave's coordinate system
   ReferencePoint _newReferencePoint(Survey survey) => ReferencePoint(
-        _caveSurvey(survey).lastUnreferencedStation ?? _defaultStation,
-        0,
-        0,
-        0,
-        coordinateSystem:
-            context.read<SelectionState>().selectedCave?.coordinateSystem,
-      );
+    _caveSurvey(survey).lastUnreferencedStation ?? _defaultStation,
+    0,
+    0,
+    0,
+    coordinateSystem: context
+        .read<SelectionState>()
+        .selectedCave
+        ?.coordinateSystem,
+  );
 
   Future<void> _addReferencePoint(Section section) async {
-    await _changeSurvey(section.id,
-        (survey) => survey.addReferencePoint(_newReferencePoint(survey)));
+    await _changeSurvey(
+      section.id,
+      (survey) => survey.addReferencePoint(_newReferencePoint(survey)),
+    );
   }
 
   Future<void> _insertReferencePointAt(Section section, int index) async {
     await _changeSurvey(
-        section.id,
-        (survey) =>
-            survey.insertReferencePointAt(index, _newReferencePoint(survey)));
+      section.id,
+      (survey) =>
+          survey.insertReferencePointAt(index, _newReferencePoint(survey)),
+    );
   }
 
   /// Measures the device's position for the reference point at [index] of
@@ -294,7 +325,7 @@ class _DataViewState extends State<DataView> {
   Future<void> _measureReferencePoint(Section section, int index) async {
     final system =
         context.read<SelectionState>().selectedCave?.coordinateSystem ??
-            CoordinateSystem.swiss;
+        CoordinateSystem.swiss;
     final measured = await measurePosition(context, system);
     if (measured == null || !mounted) return;
     await _changeSurvey(section.id, (survey) {
@@ -317,12 +348,16 @@ class _DataViewState extends State<DataView> {
     ReferencePoint point,
   ) async {
     await _changeSurvey(
-        section.id, (survey) => survey.updateReferencePointAt(index, point));
+      section.id,
+      (survey) => survey.updateReferencePointAt(index, point),
+    );
   }
 
   Future<void> _deleteReferencePoints(Section section, Set<int> indices) async {
     await _changeSurvey(
-        section.id, (survey) => survey.removeReferencePointsAt(indices));
+      section.id,
+      (survey) => survey.removeReferencePointsAt(indices),
+    );
   }
 
   /// PocketTopo's "Start Here": appends a dummy shot from [fromStation] to the
@@ -336,11 +371,17 @@ class _DataViewState extends State<DataView> {
       // number is taken from all sections, not just this one
       final newStation = firstSeries == null
           ? _caveSurvey(survey).nextSeriesStart
-          : survey.nextSectionSeriesStart(
-              _otherSectionsSurvey(), firstSeries);
-      return survey.addStretch(MeasuredDistance(
-          fromStation, newStation, 0, 0, 0,
-          tripId: _activeTripId));
+          : survey.nextSectionSeriesStart(_otherSectionsSurvey(), firstSeries);
+      return survey.addStretch(
+        MeasuredDistance(
+          fromStation,
+          newStation,
+          0,
+          0,
+          0,
+          tripId: _activeTripId,
+        ),
+      );
     });
   }
 
@@ -348,8 +389,14 @@ class _DataViewState extends State<DataView> {
   /// series: appends a dummy cross section at [station], so measuring
   /// continues from there.
   Future<void> _continueHere(Section section, Point station) async {
-    final dummy =
-        MeasuredDistance(station, null, 0, 0, 0, tripId: _activeTripId);
+    final dummy = MeasuredDistance(
+      station,
+      null,
+      0,
+      0,
+      0,
+      tripId: _activeTripId,
+    );
     await _changeSurvey(section.id, (survey) => survey.addStretch(dummy));
   }
 
@@ -362,7 +409,9 @@ class _DataViewState extends State<DataView> {
   Future<void> _changeTrip(Section section, Set<int> indices) async {
     final cave = context.read<SelectionState>().selectedCave;
     if (cave == null) return;
-    final tripIds = {for (final i in indices) section.survey.stretches[i].tripId};
+    final tripIds = {
+      for (final i in indices) section.survey.stretches[i].tripId,
+    };
     final current = tripIds.length == 1 ? tripIds.single : null;
 
     final trip = await pickTrip(context, cave, currentTripId: current);
@@ -372,12 +421,14 @@ class _DataViewState extends State<DataView> {
     // are taken from the latest survey
     await _changeSurvey(section.id, (survey) {
       final stretches = survey.stretches;
-      return survey.copyWith(stretches: [
-        for (var i = 0; i < stretches.length; i++)
-          indices.contains(i)
-              ? stretches[i].copyWith(tripId: trip.id)
-              : stretches[i],
-      ]);
+      return survey.copyWith(
+        stretches: [
+          for (var i = 0; i < stretches.length; i++)
+            indices.contains(i)
+                ? stretches[i].copyWith(tripId: trip.id)
+                : stretches[i],
+        ],
+      );
     });
   }
 
@@ -387,8 +438,9 @@ class _DataViewState extends State<DataView> {
   /// The station new measurements start from: as in PocketTopo, it follows
   /// from the last row of the table
   Point _currentStation() {
-    final section =
-        mounted ? context.read<SelectionState>().selectedSection : null;
+    final section = mounted
+        ? context.read<SelectionState>().selectedSection
+        : null;
     if (section == null) return _defaultStation;
     return _caveSurvey(section.survey).lastStation ?? _defaultStation;
   }
@@ -399,8 +451,9 @@ class _DataViewState extends State<DataView> {
     final selectionState = context.read<SelectionState>();
     final sectionId = selectionState.selectedSection?.id;
     final others = [
-      ...?selectionState.selectedCave?.allSections
-          .where((s) => s.id != sectionId),
+      ...?selectionState.selectedCave?.allSections.where(
+        (s) => s.id != sectionId,
+      ),
     ];
     return Survey(
       stretches: [for (final s in others) ...s.survey.stretches],
@@ -443,8 +496,8 @@ class _DataViewState extends State<DataView> {
             Text(
               l10n.dataViewNoSection,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -511,10 +564,10 @@ class _DataViewState extends State<DataView> {
                 // Filled while editing, so edit mode is hard to miss
                 style: _cellEditMode
                     ? IconButton.styleFrom(
-                        backgroundColor:
-                            Theme.of(context).colorScheme.primary,
-                        foregroundColor:
-                            Theme.of(context).colorScheme.onPrimary,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimary,
                       )
                     : null,
                 onPressed: () {
@@ -528,9 +581,7 @@ class _DataViewState extends State<DataView> {
           ),
         ),
         // Data table
-        Expanded(
-          child: _buildDataContent(section),
-        ),
+        Expanded(child: _buildDataContent(section)),
         // Status bar
         Container(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -558,8 +609,7 @@ class _DataViewState extends State<DataView> {
     final caveSurvey = _caveSurvey(section.survey);
     final stretches = caveSurvey.stretches;
     final referencePoints = caveSurvey.referencePoints;
-    final stretchOffset =
-        stretches.length - section.survey.stretches.length;
+    final stretchOffset = stretches.length - section.survey.stretches.length;
     final pointOffset =
         referencePoints.length - section.survey.referencePoints.length;
     final cave = context.read<SelectionState>().selectedCave;
@@ -583,9 +633,8 @@ class _DataViewState extends State<DataView> {
                     Text(
                       l10n.dataViewNoStretches,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     FilledButton.icon(
@@ -611,12 +660,14 @@ class _DataViewState extends State<DataView> {
                     _insertStretchAt(section, index - stretchOffset + 1),
                 onUpdate: (index, stretch) =>
                     _updateStretch(section, index - stretchOffset, stretch),
-                onDelete: (indices) => _deleteStretches(
-                    section, {for (final i in indices) i - stretchOffset}),
+                onDelete: (indices) => _deleteStretches(section, {
+                  for (final i in indices) i - stretchOffset,
+                }),
                 onCommentChanged: (index, comment) => _updateStretch(
-                    section,
-                    index - stretchOffset,
-                    stretches[index].withComment(comment)),
+                  section,
+                  index - stretchOffset,
+                  stretches[index].withComment(comment),
+                ),
                 onStartHere: (station) => _startNewSeries(section, station),
                 onContinueHere: (station) => _continueHere(section, station),
                 onFlipShot: (index) =>
@@ -626,8 +677,9 @@ class _DataViewState extends State<DataView> {
                 onRenumber: (index) =>
                     _renumber(section, index - stretchOffset),
                 onChangeTrip: hasTrips
-                    ? (indices) => _changeTrip(
-                        section, {for (final i in indices) i - stretchOffset})
+                    ? (indices) => _changeTrip(section, {
+                        for (final i in indices) i - stretchOffset,
+                      })
                     : null,
                 // Series can span sections, so their ends are taken from the
                 // whole cave
@@ -643,9 +695,8 @@ class _DataViewState extends State<DataView> {
                     Text(
                       l10n.dataViewNoReferencePoints,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     FilledButton.icon(
@@ -670,16 +721,19 @@ class _DataViewState extends State<DataView> {
                 onInsertBelow: (index) =>
                     _insertReferencePointAt(section, index - pointOffset + 1),
                 onUpdate: (index, point) => _updateReferencePoint(
-                    section,
-                    index - pointOffset,
-                    cave?.editedReferencePoint(referencePoints[index], point) ??
-                        point),
-                onDelete: (indices) => _deleteReferencePoints(
-                    section, {for (final i in indices) i - pointOffset}),
+                  section,
+                  index - pointOffset,
+                  cave?.editedReferencePoint(referencePoints[index], point) ??
+                      point,
+                ),
+                onDelete: (indices) => _deleteReferencePoints(section, {
+                  for (final i in indices) i - pointOffset,
+                }),
                 onCommentChanged: (index, comment) => _updateReferencePoint(
-                    section,
-                    index - pointOffset,
-                    referencePoints[index].withComment(comment)),
+                  section,
+                  index - pointOffset,
+                  referencePoints[index].withComment(comment),
+                ),
                 onStartHere: (station) => _startNewSeries(section, station),
                 onMeasurePosition: (index) =>
                     _measureReferencePoint(section, index - pointOffset),

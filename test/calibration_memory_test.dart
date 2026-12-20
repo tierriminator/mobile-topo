@@ -61,8 +61,7 @@ class _FakeDistoX implements BluetoothAdapter {
 
     if (op == _writeMemory) {
       for (int i = 0; i < 4; i++) {
-        memory[offset + i] =
-            address == corruptWritesAt ? 0x00 : data[3 + i];
+        memory[offset + i] = address == corruptWritesAt ? 0x00 : data[3 + i];
       }
     }
 
@@ -74,13 +73,15 @@ class _FakeDistoX implements BluetoothAdapter {
     }
 
     // Memory reply: type, addr low, addr high, 4 data bytes, unused.
-    _data.add(Uint8List.fromList([
-      _readMemory,
-      address & 0xFF,
-      (address >> 8) & 0xFF,
-      ...memory.sublist(offset, offset + 4),
-      0,
-    ]));
+    _data.add(
+      Uint8List.fromList([
+        _readMemory,
+        address & 0xFF,
+        (address >> 8) & 0xFF,
+        ...memory.sublist(offset, offset + 4),
+        0,
+      ]),
+    );
   }
 
   @override
@@ -112,19 +113,19 @@ class _FakeDistoX implements BluetoothAdapter {
 
 /// Coefficients from a real 56-shot calibration run.
 CalibrationCoefficients _coefficients() => CalibrationCoefficients(
-      aG: matrix3FromRowMajor([
-        0.9789, -0.0190, -0.0001, //
-        -0.0140, 0.9945, 0.0141, //
-        0.0429, 0.0141, 0.9898, //
-      ]),
-      bG: Vector3(-0.0139, -0.0065, -0.0046),
-      aM: matrix3FromRowMajor([
-        1.5637, -0.0289, -0.0146, //
-        -0.0004, 1.5709, 0.0399, //
-        0.0322, -0.0173, 1.5450, //
-      ]),
-      bM: Vector3(0.0052, -0.0282, -0.2039),
-    );
+  aG: matrix3FromRowMajor([
+    0.9789, -0.0190, -0.0001, //
+    -0.0140, 0.9945, 0.0141, //
+    0.0429, 0.0141, 0.9898, //
+  ]),
+  bG: Vector3(-0.0139, -0.0065, -0.0046),
+  aM: matrix3FromRowMajor([
+    1.5637, -0.0289, -0.0146, //
+    -0.0004, 1.5709, 0.0399, //
+    0.0322, -0.0173, 1.5450, //
+  ]),
+  bM: Vector3(0.0052, -0.0282, -0.2039),
+);
 
 /// Wire a CalibrationService to a connected DistoXService over [adapter].
 Future<CalibrationService> _connect(_FakeDistoX adapter) async {

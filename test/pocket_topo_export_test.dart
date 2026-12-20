@@ -16,26 +16,29 @@ const _angleUnit = 360 / 65536;
 
 final _now = DateTime(2026, 10, 9);
 
-Section _section(String id, Survey survey,
-        {Sketch outline = const Sketch(), Sketch sideView = const Sketch()}) =>
-    Section(
-      id: id,
-      name: id,
-      survey: survey,
-      outlineSketch: outline,
-      sideViewSketch: sideView,
-      createdAt: _now,
-      modifiedAt: _now,
-    );
+Section _section(
+  String id,
+  Survey survey, {
+  Sketch outline = const Sketch(),
+  Sketch sideView = const Sketch(),
+}) => Section(
+  id: id,
+  name: id,
+  survey: survey,
+  outlineSketch: outline,
+  sideViewSketch: sideView,
+  createdAt: _now,
+  modifiedAt: _now,
+);
 
 Cave _cave(List<Section> sections, {List<Trip> trips = const []}) => Cave(
-      id: 'cave',
-      name: 'Cave',
-      sections: sections,
-      trips: trips,
-      createdAt: _now,
-      modifiedAt: _now,
-    );
+  id: 'cave',
+  name: 'Cave',
+  sections: sections,
+  trips: trips,
+  createdAt: _now,
+  modifiedAt: _now,
+);
 
 PocketTopoImport _read(Uint8List bytes) {
   var id = 0;
@@ -64,49 +67,86 @@ void main() {
 
   const survey = Survey(
     stretches: [
-      MeasuredDistance(Point(1, 0), Point(1, 1), 5.123, 90, 10,
-          tripId: 'manual'),
-      MeasuredDistance(Point(1, 1), null, 2.5, 355.5, -20.25,
-          tripId: 'manual', comment: 'Big hall'),
-      MeasuredDistance(Point(1, 1), Point(1, 2), 7.5, 180, -5,
-          tripId: 'auto', flipped: true),
+      MeasuredDistance(
+        Point(1, 0),
+        Point(1, 1),
+        5.123,
+        90,
+        10,
+        tripId: 'manual',
+      ),
+      MeasuredDistance(
+        Point(1, 1),
+        null,
+        2.5,
+        355.5,
+        -20.25,
+        tripId: 'manual',
+        comment: 'Big hall',
+      ),
+      MeasuredDistance(
+        Point(1, 1),
+        Point(1, 2),
+        7.5,
+        180,
+        -5,
+        tripId: 'auto',
+        flipped: true,
+      ),
       MeasuredDistance(Point(1, 2), Point(0, 7), 3, 270, 0),
     ],
     referencePoints: [
-      ReferencePoint(Point(1, 0), 2600000.5, 1200000.25, 1500,
-          comment: 'Entrance'),
+      ReferencePoint(
+        Point(1, 0),
+        2600000.5,
+        1200000.25,
+        1500,
+        comment: 'Entrance',
+      ),
     ],
   );
   // The outline is anchored at another station than the file's drawings
   const outline = Sketch(
     anchor: Point(1, 1),
     strokes: [
-      Stroke(
-          points: [Offset(1, 2), Offset(3.5, -4)], color: SketchColors.blue),
+      Stroke(points: [Offset(1, 2), Offset(3.5, -4)], color: SketchColors.blue),
       Stroke(points: [Offset(0, 0), Offset(1, 1)], color: SketchColors.black),
     ],
     crossSections: [
       CrossSection(
-          station: Point(1, 1),
-          position: Offset(5, 3),
-          kind: CrossSectionKind.vertical),
+        station: Point(1, 1),
+        position: Offset(5, 3),
+        kind: CrossSectionKind.vertical,
+      ),
       CrossSection(
-          station: Point(1, 2),
-          position: Offset(-2, 1),
-          kind: CrossSectionKind.horizontal),
+        station: Point(1, 2),
+        position: Offset(-2, 1),
+        kind: CrossSectionKind.horizontal,
+      ),
     ],
   );
-  const sideView = Sketch(anchor: Point(1, 0), strokes: [
-    Stroke(points: [Offset(2, -1), Offset(6, 0.5)], color: SketchColors.orange),
-  ]);
-  final section =
-      _section('section', survey, outline: outline, sideView: sideView);
-  final cave =
-      _cave([section], trips: [manualTrip, autoTrip, unusedTrip]);
+  const sideView = Sketch(
+    anchor: Point(1, 0),
+    strokes: [
+      Stroke(
+        points: [Offset(2, -1), Offset(6, 0.5)],
+        color: SketchColors.orange,
+      ),
+    ],
+  );
+  final section = _section(
+    'section',
+    survey,
+    outline: outline,
+    sideView: sideView,
+  );
+  final cave = _cave([section], trips: [manualTrip, autoTrip, unusedTrip]);
 
   test('an empty section makes an empty file', () {
-    final empty =
-        _section('empty', const Survey(stretches: [], referencePoints: []));
+    final empty = _section(
+      'empty',
+      const Survey(stretches: [], referencePoints: []),
+    );
     expect(PocketTopoFile.write(_cave([empty]), [empty]), topFile());
   });
 
@@ -153,8 +193,12 @@ void main() {
     });
 
     test('places the drawings where they were', () {
-      final importedSection = _section('imported', read.survey,
-          outline: read.outlineSketch, sideView: read.sideViewSketch);
+      final importedSection = _section(
+        'imported',
+        read.survey,
+        outline: read.outlineSketch,
+        sideView: read.sideViewSketch,
+      );
       final imported = _cave([importedSection], trips: read.trips);
       final stationsBack = SketchStations.of(imported.combinedSurvey);
       final outlineBack = stationsBack.outlineInWorld(importedSection);
@@ -173,8 +217,10 @@ void main() {
       for (var i = 0; i < 2; i++) {
         expect(outlineBack.strokes[i].color, outline.strokes[i].color);
         for (var j = 0; j < outline.strokes[i].points.length; j++) {
-          expectNear(outlineBack.strokes[i].points[j],
-              outline.strokes[i].points[j]);
+          expectNear(
+            outlineBack.strokes[i].points[j],
+            outline.strokes[i].points[j],
+          );
         }
       }
       expect(outlineBack.crossSections, hasLength(2));
@@ -204,17 +250,27 @@ void main() {
   });
 
   test('a station that does not fit the format is reported', () {
-    for (final station in const [Point(1.5, 0), Point(40000, 0), Point(1, -1)]) {
+    for (final station in const [
+      Point(1.5, 0),
+      Point(40000, 0),
+      Point(1, -1),
+    ]) {
       final odd = _section(
-          'odd',
-          Survey(
-            stretches: [MeasuredDistance(const Point(1, 0), station, 1, 0, 0)],
-            referencePoints: const [],
-          ));
+        'odd',
+        Survey(
+          stretches: [MeasuredDistance(const Point(1, 0), station, 1, 0, 0)],
+          referencePoints: const [],
+        ),
+      );
       expect(
         () => PocketTopoFile.write(_cave([odd]), [odd]),
-        throwsA(isA<PocketTopoStationException>()
-            .having((e) => e.station, 'station', station)),
+        throwsA(
+          isA<PocketTopoStationException>().having(
+            (e) => e.station,
+            'station',
+            station,
+          ),
+        ),
       );
     }
   });
@@ -226,12 +282,17 @@ void main() {
         stretches: [MeasuredDistance(Point(1, 2), Point(1, 3), 4, 0, 0)],
         referencePoints: [],
       ),
-      outline: const Sketch(anchor: Point(1, 2), strokes: [
-        Stroke(points: [Offset(10, 10), Offset(11, 10)], color: SketchColors.red),
-      ]),
+      outline: const Sketch(
+        anchor: Point(1, 2),
+        strokes: [
+          Stroke(
+            points: [Offset(10, 10), Offset(11, 10)],
+            color: SketchColors.red,
+          ),
+        ],
+      ),
     );
-    final whole = _cave([section, continuation],
-        trips: [manualTrip, autoTrip]);
+    final whole = _cave([section, continuation], trips: [manualTrip, autoTrip]);
     final read = _read(PocketTopoFile.write(whole, whole.sections));
 
     expect(read.survey.stretches, hasLength(survey.stretches.length + 1));

@@ -47,7 +47,8 @@ class ViewNavigation extends ChangeNotifier {
   /// Takes the pending request if it is for one of [targets], so it is
   /// handled only once
   ({Point station, NavigationTarget target})? take(
-      Set<NavigationTarget> targets) {
+    Set<NavigationTarget> targets,
+  ) {
     final pending = _pending;
     if (pending == null || !targets.contains(pending.target)) return null;
     _pending = null;

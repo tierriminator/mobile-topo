@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../controllers/settings_controller.dart';
 import '../data/settings_repository.dart';
 import '../l10n/app_localizations.dart';
@@ -27,9 +29,7 @@ class OptionsView extends StatelessWidget {
     final distoX = context.watch<DistoXService>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.optionsViewTitle),
-      ),
+      appBar: AppBar(title: Text(l10n.optionsViewTitle)),
       body: ListView(
         children: [
           // Bluetooth / Device Connection
@@ -102,7 +102,8 @@ class OptionsView extends StatelessWidget {
             leading: const Icon(Icons.public),
             title: Text(l10n.optionsDefaultCoordinateSystem),
             subtitle: Text(
-                coordinateSystemName(l10n, settings.defaultCoordinateSystem)),
+              coordinateSystemName(l10n, settings.defaultCoordinateSystem),
+            ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () =>
                 _showDefaultCoordinateSystemDialog(context, settings, l10n),
@@ -166,7 +167,8 @@ class OptionsView extends StatelessWidget {
         title: Text(l10n.optionsShotDirection),
         children: [
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(dialogContext, ShotDirection.forward),
+            onPressed: () =>
+                Navigator.pop(dialogContext, ShotDirection.forward),
             child: ListTile(
               leading: Icon(
                 settings.shotDirection == ShotDirection.forward
@@ -177,7 +179,8 @@ class OptionsView extends StatelessWidget {
             ),
           ),
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(dialogContext, ShotDirection.backward),
+            onPressed: () =>
+                Navigator.pop(dialogContext, ShotDirection.backward),
             child: ListTile(
               leading: Icon(
                 settings.shotDirection == ShotDirection.backward
@@ -339,9 +342,9 @@ class _SectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.bold,
-            ),
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
@@ -352,15 +355,13 @@ class _DistoXDeviceTile extends StatelessWidget {
   final DistoXService distoXService;
   final AppLocalizations l10n;
 
-  const _DistoXDeviceTile({
-    required this.distoXService,
-    required this.l10n,
-  });
+  const _DistoXDeviceTile({required this.distoXService, required this.l10n});
 
   @override
   Widget build(BuildContext context) {
     final state = distoXService.connectionState;
-    final device = distoXService.connectedDevice ?? distoXService.selectedDevice;
+    final device =
+        distoXService.connectedDevice ?? distoXService.selectedDevice;
 
     IconData icon;
     Color? iconColor;
@@ -430,9 +431,8 @@ class _DistoXDeviceTile extends StatelessWidget {
     if (context.mounted) {
       showDialog(
         context: context,
-        builder: (dialogContext) => _DeviceSelectionDialog(
-          distoXService: distoXService,
-        ),
+        builder: (dialogContext) =>
+            _DeviceSelectionDialog(distoXService: distoXService),
       );
     }
   }
@@ -536,10 +536,12 @@ class _DeviceSelectionDialogState extends State<_DeviceSelectionDialog> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              ..._bondedDevices.map((device) => _DeviceListItem(
-                    device: device,
-                    onTap: _isConnecting ? null : () => _connectToDevice(device),
-                  )),
+              ..._bondedDevices.map(
+                (device) => _DeviceListItem(
+                  device: device,
+                  onTap: _isConnecting ? null : () => _connectToDevice(device),
+                ),
+              ),
               const Divider(),
             ],
             Row(
@@ -566,18 +568,20 @@ class _DeviceSelectionDialogState extends State<_DeviceSelectionDialog> {
                             ? 'Scanning...'
                             : 'Tap Scan to find devices',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.outline,
-                            ),
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
                       ),
                     )
                   : ListView(
                       children: _discoveredDevices
-                          .map((device) => _DeviceListItem(
-                                device: device,
-                                onTap: _isConnecting
-                                    ? null
-                                    : () => _connectToDevice(device),
-                              ))
+                          .map(
+                            (device) => _DeviceListItem(
+                              device: device,
+                              onTap: _isConnecting
+                                  ? null
+                                  : () => _connectToDevice(device),
+                            ),
+                          )
                           .toList(),
                     ),
             ),
@@ -595,10 +599,7 @@ class _DeviceSelectionDialogState extends State<_DeviceSelectionDialog> {
           child: const Text('Cancel'),
         ),
         if (_isScanning)
-          TextButton(
-            onPressed: _stopScanning,
-            child: const Text('Stop'),
-          )
+          TextButton(onPressed: _stopScanning, child: const Text('Stop'))
         else
           TextButton(
             onPressed: _isConnecting ? null : _startScanning,
@@ -614,10 +615,7 @@ class _DeviceListItem extends StatelessWidget {
   final DistoXDevice device;
   final VoidCallback? onTap;
 
-  const _DeviceListItem({
-    required this.device,
-    required this.onTap,
-  });
+  const _DeviceListItem({required this.device, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

@@ -14,20 +14,22 @@ void main() {
       expect(m.entry(0, 1), 0.0);
     });
 
-    test('is the transpose of vector_math Matrix3.outer for unequal vectors',
-        () {
-      final u = Vector3(1, 2, 3);
-      final v = Vector3(4, 5, 6);
-      final ours = outer(u, v);
-      final theirs = Matrix3.outer(u, v);
+    test(
+      'is the transpose of vector_math Matrix3.outer for unequal vectors',
+      () {
+        final u = Vector3(1, 2, 3);
+        final v = Vector3(4, 5, 6);
+        final ours = outer(u, v);
+        final theirs = Matrix3.outer(u, v);
 
-      for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < 3; j++) {
-          expect(ours.entry(i, j), theirs.entry(j, i));
+        for (int i = 0; i < 3; i++) {
+          for (int j = 0; j < 3; j++) {
+            expect(ours.entry(i, j), theirs.entry(j, i));
+          }
         }
-      }
-      expect(ours.entry(0, 1), isNot(theirs.entry(0, 1)));
-    });
+        expect(ours.entry(0, 1), isNot(theirs.entry(0, 1)));
+      },
+    );
   });
 
   group('mean', () {
@@ -61,8 +63,10 @@ void main() {
       final centred = [Vector3(1, 0, 0), Vector3(-1, 0, 0)];
       final shifted = [for (final v in centred) v + offset];
 
-      expect(covariance(shifted).entry(0, 0),
-          closeTo(covariance(centred).entry(0, 0), 1e-5));
+      expect(
+        covariance(shifted).entry(0, 0),
+        closeTo(covariance(centred).entry(0, 0), 1e-5),
+      );
     });
 
     test('vᵀ Cov v is the variance along v, so a tilted line is singular', () {
@@ -116,8 +120,11 @@ void main() {
       final rng = math.Random(1);
       final xs = [
         for (int i = 0; i < 40; i++)
-          Vector3(rng.nextDouble() * 2 - 1, rng.nextDouble() * 2 - 1,
-              rng.nextDouble() * 2 - 1),
+          Vector3(
+            rng.nextDouble() * 2 - 1,
+            rng.nextDouble() * 2 - 1,
+            rng.nextDouble() * 2 - 1,
+          ),
       ];
       final ys = [for (final x in xs) a.transformVector(x) + b];
 
@@ -125,8 +132,11 @@ void main() {
 
       for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
-          expect(fitted.entry(i, j), closeTo(a.entry(i, j), 1e-4),
-              reason: 'A[$i,$j]');
+          expect(
+            fitted.entry(i, j),
+            closeTo(a.entry(i, j), 1e-4),
+            reason: 'A[$i,$j]',
+          );
         }
       }
     });

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_topo/services/distox_protocol.dart';
 
@@ -143,9 +144,12 @@ void main() {
       test('returns null for duplicate packet', () {
         final packet = Uint8List.fromList([
           0x01,
-          0xE8, 0x03,
-          0x00, 0x40,
-          0x00, 0x20,
+          0xE8,
+          0x03,
+          0x00,
+          0x40,
+          0x00,
+          0x20,
           0x00,
         ]);
 
@@ -225,7 +229,10 @@ void main() {
 
       test('returns calibration accel type', () {
         final packet = Uint8List.fromList([0x02, 0, 0, 0, 0, 0, 0, 0]);
-        expect(protocol.getPacketType(packet), DistoXPacketType.calibrationAccel);
+        expect(
+          protocol.getPacketType(packet),
+          DistoXPacketType.calibrationAccel,
+        );
       });
 
       test('returns calibration mag type', () {
@@ -255,7 +262,12 @@ void main() {
 
     group('buildWriteMemoryCommand', () {
       test('builds correct command', () {
-        final cmd = protocol.buildWriteMemoryCommand(0x1234, [0xAA, 0xBB, 0xCC, 0xDD]);
+        final cmd = protocol.buildWriteMemoryCommand(0x1234, [
+          0xAA,
+          0xBB,
+          0xCC,
+          0xDD,
+        ]);
         expect(cmd.length, 7);
         expect(cmd[0], 0x39); // write command
         expect(cmd[1], 0x34); // address low byte
@@ -300,9 +312,12 @@ void main() {
       test('clears duplicate detection state', () {
         final packet1 = Uint8List.fromList([
           0x01,
-          0xE8, 0x03,
-          0x00, 0x40,
-          0x00, 0x20,
+          0xE8,
+          0x03,
+          0x00,
+          0x40,
+          0x00,
+          0x20,
           0x00,
         ]);
 

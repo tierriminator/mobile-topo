@@ -15,55 +15,66 @@ void main() {
   /// A cave of 10 m down a 30° slope and 4 m level, 14 m long and 5 m high,
   /// with [referencePoints]
   Cave caveWith(List<ReferencePoint> referencePoints) => Cave(
-        id: 'cave',
-        name: 'Cave',
-        sections: [
-          Section(
-            id: 's',
-            name: 'Section',
-            survey: Survey(
-              stretches: const [
-                MeasuredDistance(Point(1, 0), Point(1, 1), 10, 0, -30),
-                MeasuredDistance(Point(1, 1), Point(1, 2), 4, 90, 0),
-              ],
-              referencePoints: referencePoints,
-            ),
-            createdAt: DateTime(2026),
-            modifiedAt: DateTime(2026),
-          ),
-        ],
+    id: 'cave',
+    name: 'Cave',
+    sections: [
+      Section(
+        id: 's',
+        name: 'Section',
+        survey: Survey(
+          stretches: const [
+            MeasuredDistance(Point(1, 0), Point(1, 1), 10, 0, -30),
+            MeasuredDistance(Point(1, 1), Point(1, 2), 4, 90, 0),
+          ],
+          referencePoints: referencePoints,
+        ),
         createdAt: DateTime(2026),
         modifiedAt: DateTime(2026),
-      );
+      ),
+    ],
+    createdAt: DateTime(2026),
+    modifiedAt: DateTime(2026),
+  );
 
-  const entrance = ReferencePoint(Point(1, 0), 2709400, 1204300, 650,
-      coordinateSystem: CoordinateSystem.swiss);
+  const entrance = ReferencePoint(
+    Point(1, 0),
+    2709400,
+    1204300,
+    650,
+    coordinateSystem: CoordinateSystem.swiss,
+  );
   final entrancePosition = CoordinateSystem.swiss.toGeo(2709400, 1204300)!;
 
   /// Opens the page for [cave], by default one with the [entrance], with
   /// [settings] and returns the pending result of editCave
-  Future<Future<CaveEdit?>> open(WidgetTester tester,
-      {Cave? cave,
-      SurveyExport? onExport,
-      Future<bool> Function()? onDelete,
-      Settings settings = const Settings()}) async {
+  Future<Future<CaveEdit?>> open(
+    WidgetTester tester, {
+    Cave? cave,
+    SurveyExport? onExport,
+    Future<bool> Function()? onDelete,
+    Settings settings = const Settings(),
+  }) async {
     late Future<CaveEdit?> result;
-    await tester.pumpWidget(ChangeNotifierProvider(
-      create: (_) => SettingsController(settings),
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => result = editCave(
-                context, cave ?? caveWith(const [entrance]),
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => SettingsController(settings),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => result = editCave(
+                context,
+                cave ?? caveWith(const [entrance]),
                 onExport: onExport,
-                onDelete: onDelete),
-            child: const Text('open'),
+                onDelete: onDelete,
+              ),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     return result;
@@ -79,17 +90,20 @@ void main() {
     await tester.tap(find.byIcon(Icons.edit));
     await tester.pumpAndSettle();
     await tester.enterText(
-        find.descendant(
-            of: find.byType(AppBar), matching: find.byType(TextField)),
-        name);
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(TextField),
+      ),
+      name,
+    );
   }
 
-  testWidgets('the title shows the name with an edit button',
-      (tester) async {
+  testWidgets('the title shows the name with an edit button', (tester) async {
     await open(tester);
     expect(
-        find.descendant(of: find.byType(AppBar), matching: find.text('Cave')),
-        findsOneWidget);
+      find.descendant(of: find.byType(AppBar), matching: find.text('Cave')),
+      findsOneWidget,
+    );
     expect(find.byType(TextField), findsNothing);
 
     await editName(tester, 'Hölloch');
@@ -99,8 +113,7 @@ void main() {
     expect(find.byIcon(Icons.edit), findsOneWidget);
   });
 
-  testWidgets('finishing with an empty name shows the old one',
-      (tester) async {
+  testWidgets('finishing with an empty name shows the old one', (tester) async {
     await open(tester);
     await editName(tester, ' ');
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -136,46 +149,52 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
 
-    testWidgets('missing are warned about, showing the Hölloch\'s',
-        (tester) async {
+    testWidgets('missing are warned about, showing the Hölloch\'s', (
+      tester,
+    ) async {
       await open(tester, cave: caveWith(const []));
-      expect(find.text('Coordinates of the Hölloch (default)'),
-          findsOneWidget);
+      expect(find.text('Coordinates of the Hölloch (default)'), findsOneWidget);
       expect(find.textContaining('27026'), findsOneWidget);
       expect(find.textContaining('12037'), findsOneWidget);
-      expect(find.text('The cave has no reference point yet.'),
-          findsOneWidget);
+      expect(find.text('The cave has no reference point yet.'), findsOneWidget);
     });
 
-    testWidgets('not fitting the coordinate system are warned about',
-        (tester) async {
-      await open(tester,
-          cave: caveWith(const [ReferencePoint(Point(1, 0), 0, 0, 0)]));
-      expect(find.text('Coordinates of the Hölloch (default)'),
-          findsOneWidget);
+    testWidgets('not fitting the coordinate system are warned about', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        cave: caveWith(const [ReferencePoint(Point(1, 0), 0, 0, 0)]),
+      );
+      expect(find.text('Coordinates of the Hölloch (default)'), findsOneWidget);
       expect(
-          find.text(
-              'Reference point 1.0 does not fit the coordinate system.'),
-          findsOneWidget);
+        find.text('Reference point 1.0 does not fit the coordinate system.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a warning leads to the reference points', (tester) async {
       var shown = 0;
       late Future<CaveEdit?> result;
-      await tester.pumpWidget(ChangeNotifierProvider(
-        create: (_) => SettingsController(),
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () => result = editCave(context, caveWith(const []),
-                  onShowReferencePoints: () => shown++),
-              child: const Text('open'),
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => SettingsController(),
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => result = editCave(
+                  context,
+                  caveWith(const []),
+                  onShowReferencePoints: () => shown++,
+                ),
+                child: const Text('open'),
+              ),
             ),
           ),
         ),
-      ));
+      );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       await editName(tester, 'Hölloch');
@@ -189,8 +208,9 @@ void main() {
       expect((await result)?.name, 'Hölloch');
     });
 
-    testWidgets('usable ones offer no way to the reference points',
-        (tester) async {
+    testWidgets('usable ones offer no way to the reference points', (
+      tester,
+    ) async {
       await open(tester);
       expect(find.text('Reference points'), findsNothing);
     });
@@ -210,8 +230,9 @@ void main() {
       expect(find.text('Zone'), findsNothing);
     });
 
-    testWidgets('UTM starts in the zone of the cave, and can be changed',
-        (tester) async {
+    testWidgets('UTM starts in the zone of the cave, and can be changed', (
+      tester,
+    ) async {
       final result = await open(tester);
       await choose(tester, 'UTM');
       // The entrance lies in zone 32 north and is shown converted there
@@ -228,10 +249,14 @@ void main() {
     });
 
     testWidgets('WGS84 shows the coordinates in degrees', (tester) async {
-      const lonLat = ReferencePoint(Point(1, 0), 8.788390, 46.976640, 700,
-          coordinateSystem: CoordinateSystem.wgs84);
-      final result =
-          await open(tester, cave: caveWith(const [lonLat]));
+      const lonLat = ReferencePoint(
+        Point(1, 0),
+        8.788390,
+        46.976640,
+        700,
+        coordinateSystem: CoordinateSystem.wgs84,
+      );
+      final result = await open(tester, cave: caveWith(const [lonLat]));
       await choose(tester, 'WGS84 longitude/latitude');
 
       expect(find.text('Longitude'), findsOneWidget);
@@ -243,19 +268,24 @@ void main() {
       expect((await result)?.coordinateSystem, CoordinateSystem.wgs84);
     });
 
-    testWidgets('converts coordinates entered in another system',
-        (tester) async {
+    testWidgets('converts coordinates entered in another system', (
+      tester,
+    ) async {
       await open(tester);
       await choose(tester, 'WGS84 longitude/latitude');
       expect(
-          find.text('${entrancePosition.longitude.toStringAsFixed(6)}°'),
-          findsOneWidget);
-      expect(find.text('${entrancePosition.latitude.toStringAsFixed(6)}°'),
-          findsOneWidget);
+        find.text('${entrancePosition.longitude.toStringAsFixed(6)}°'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('${entrancePosition.latitude.toStringAsFixed(6)}°'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('shows grid coordinates in metres whatever the length unit',
-        (tester) async {
+    testWidgets('shows grid coordinates in metres whatever the length unit', (
+      tester,
+    ) async {
       await open(tester, settings: const Settings(lengthUnit: LengthUnit.feet));
       expect(find.text('2709400.0 m'), findsOneWidget);
       expect(find.text('1204300.0 m'), findsOneWidget);
@@ -282,14 +312,20 @@ void main() {
     expect(await result, isNull);
   });
 
-  testWidgets('exports under the edited name in the chosen format',
-      (tester) async {
+  testWidgets('exports under the edited name in the chosen format', (
+    tester,
+  ) async {
     final exports = <(String, ExportFormat)>[];
-    await open(tester,
-        onExport: (name, format) async => exports.add((name, format)));
+    await open(
+      tester,
+      onExport: (name, format) async => exports.add((name, format)),
+    );
     await editName(tester, 'Hölloch');
-    await tester.scrollUntilVisible(find.text('Export'), 100,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Export'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Export'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Therion text (.txt)'));
@@ -307,8 +343,11 @@ void main() {
   testWidgets('deleting closes the page and discards edits', (tester) async {
     final result = await open(tester, onDelete: () async => true);
     await editName(tester, 'Hölloch');
-    await tester.scrollUntilVisible(find.text('Delete'), 100,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Delete'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 

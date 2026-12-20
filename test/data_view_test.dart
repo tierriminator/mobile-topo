@@ -53,20 +53,20 @@ void main() {
   final now = DateTime(2026);
 
   Section section(String id, [Survey? survey]) => Section(
-        id: id,
-        name: id,
-        survey: survey ?? const Survey(stretches: [], referencePoints: []),
-        createdAt: now,
-        modifiedAt: now,
-      );
+    id: id,
+    name: id,
+    survey: survey ?? const Survey(stretches: [], referencePoints: []),
+    createdAt: now,
+    modifiedAt: now,
+  );
 
   Cave cave(List<Section> sections) => Cave(
-        id: 'cave',
-        name: 'Cave',
-        sections: sections,
-        createdAt: now,
-        modifiedAt: now,
-      );
+    id: 'cave',
+    name: 'Cave',
+    sections: sections,
+    createdAt: now,
+    modifiedAt: now,
+  );
 
   Future<void> pumpDataView(
     WidgetTester tester,
@@ -85,7 +85,8 @@ void main() {
           ChangeNotifierProvider.value(value: settings ?? SettingsController()),
           Provider<CaveRepository>.value(value: _InMemoryCaveRepository()),
           Provider<LocationService>.value(
-              value: location ?? _FakeLocationService()),
+            value: location ?? _FakeLocationService(),
+          ),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -98,22 +99,29 @@ void main() {
 
   /// Long-presses the first cell showing [cellText], or the last one if
   /// [last] is set
-  Future<void> openMenuOn(WidgetTester tester, String cellText,
-      {bool last = false}) async {
+  Future<void> openMenuOn(
+    WidgetTester tester,
+    String cellText, {
+    bool last = false,
+  }) async {
     final cells = find.text(cellText);
     await tester.longPress(last ? cells.last : cells.first);
     await tester.pumpAndSettle();
   }
 
-  Future<void> startHereOn(WidgetTester tester, String cellText,
-      {bool last = false}) async {
+  Future<void> startHereOn(
+    WidgetTester tester,
+    String cellText, {
+    bool last = false,
+  }) async {
     await openMenuOn(tester, cellText, last: last);
     await tester.tap(find.text('Start here'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('measurements go to the section selected when they arrive',
-      (tester) async {
+  testWidgets('measurements go to the section selected when they arrive', (
+    tester,
+  ) async {
     final first = section('first');
     final second = section('second');
     final c = cave([first, second]);
@@ -159,8 +167,9 @@ void main() {
     expect(stretches.single.tripId, 'trip');
   });
 
-  testWidgets('measurements keep changes made to the section in other views',
-      (tester) async {
+  testWidgets('measurements keep changes made to the section in other views', (
+    tester,
+  ) async {
     final s = section('s');
     final c = cave([s]);
     final selectionState = SelectionState()..selectSection(c, s);
@@ -168,21 +177,25 @@ void main() {
     await pumpDataView(tester, selectionState, measurementService);
 
     void measure() => measurementService.addMeasurement(
-          distance: 3.0,
-          azimuth: 45.0,
-          inclination: 0.0,
-          isStretch: false,
-        );
+      distance: 3.0,
+      azimuth: 45.0,
+      inclination: 0.0,
+      isStretch: false,
+    );
 
     measure();
     await tester.pumpAndSettle();
     // A stroke drawn in the sketch view between two measurements
     const stroke = Stroke(
-        points: [Offset.zero, Offset(1, 1)], color: SketchColors.black);
+      points: [Offset.zero, Offset(1, 1)],
+      color: SketchColors.black,
+    );
     selectionState.changeSection(
-        's',
-        (section) => section.copyWith(
-            outlineSketch: section.outlineSketch.addStroke(stroke)));
+      's',
+      (section) => section.copyWith(
+        outlineSketch: section.outlineSketch.addStroke(stroke),
+      ),
+    );
     measure();
     await tester.pumpAndSettle();
 
@@ -192,14 +205,19 @@ void main() {
   });
 
   group('showing a station in another view', () {
-    Future<void> choose(WidgetTester tester, String cellText, String item) async {
+    Future<void> choose(
+      WidgetTester tester,
+      String cellText,
+      String item,
+    ) async {
       await openMenuOn(tester, cellText);
       await tester.tap(find.widgetWithText(PopupMenuItem<String>, item));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows the pressed station, or else the row\'s',
-        (tester) async {
+    testWidgets('shows the pressed station, or else the row\'s', (
+      tester,
+    ) async {
       final s = section(
         's',
         const Survey(
@@ -208,22 +226,30 @@ void main() {
         ),
       );
       final navigation = ViewNavigation();
-      await pumpDataView(tester, SelectionState()..selectSection(cave([s]), s),
-          MeasurementService(SettingsController()),
-          navigation: navigation);
+      await pumpDataView(
+        tester,
+        SelectionState()..selectSection(cave([s]), s),
+        MeasurementService(SettingsController()),
+        navigation: navigation,
+      );
 
       await choose(tester, '1.0', 'View in Map');
-      expect(navigation.take({NavigationTarget.map})?.station,
-          const Point(1, 0));
+      expect(
+        navigation.take({NavigationTarget.map})?.station,
+        const Point(1, 0),
+      );
 
       // The distance holds no station, so the row's station is shown
       await choose(tester, '3.00', 'View in Side View');
-      expect(navigation.take({NavigationTarget.sideView})?.station,
-          const Point(1, 1));
+      expect(
+        navigation.take({NavigationTarget.sideView})?.station,
+        const Point(1, 1),
+      );
     });
 
-    testWidgets('stations of other sections cannot be shown in the sketch',
-        (tester) async {
+    testWidgets('stations of other sections cannot be shown in the sketch', (
+      tester,
+    ) async {
       final first = section(
         'first',
         const Survey(
@@ -239,13 +265,16 @@ void main() {
         ),
       );
       final c = cave([first, second]);
-      await pumpDataView(tester, SelectionState()..selectSection(c, second),
-          MeasurementService(SettingsController()));
+      await pumpDataView(
+        tester,
+        SelectionState()..selectSection(c, second),
+        MeasurementService(SettingsController()),
+      );
 
       await openMenuOn(tester, '1.0');
 
-      PopupMenuItem<String> item(String label) => tester
-          .widget(find.widgetWithText(PopupMenuItem<String>, label));
+      PopupMenuItem<String> item(String label) =>
+          tester.widget(find.widgetWithText(PopupMenuItem<String>, label));
       expect(item('View in Map').enabled, isTrue);
       expect(item('View in Outline').enabled, isFalse);
       expect(item('View in Side View').enabled, isFalse);
@@ -266,9 +295,12 @@ void main() {
         ),
       );
       final navigation = ViewNavigation();
-      await pumpDataView(tester, SelectionState()..selectSection(cave([s]), s),
-          MeasurementService(SettingsController()),
-          navigation: navigation);
+      await pumpDataView(
+        tester,
+        SelectionState()..selectSection(cave([s]), s),
+        MeasurementService(SettingsController()),
+        navigation: navigation,
+      );
       await tester.pumpAndSettle();
       expect(find.text('1.0').hitTestable(), findsNothing);
 
@@ -279,8 +311,9 @@ void main() {
       expect(navigation.pendingTarget, isNull);
     });
 
-    testWidgets('selects its reference point if no shot leads to it',
-        (tester) async {
+    testWidgets('selects its reference point if no shot leads to it', (
+      tester,
+    ) async {
       final s = section(
         's',
         const Survey(
@@ -289,37 +322,46 @@ void main() {
         ),
       );
       final navigation = ViewNavigation();
-      await pumpDataView(tester, SelectionState()..selectSection(cave([s]), s),
-          MeasurementService(SettingsController()),
-          navigation: navigation);
+      await pumpDataView(
+        tester,
+        SelectionState()..selectSection(cave([s]), s),
+        MeasurementService(SettingsController()),
+        navigation: navigation,
+      );
 
       navigation.show(const Point(1, 0), NavigationTarget.data);
       await tester.pumpAndSettle();
 
       expect(
-          tester.widget<ToggleButtons>(find.byType(ToggleButtons)).isSelected,
-          [false, true]);
+        tester.widget<ToggleButtons>(find.byType(ToggleButtons)).isSelected,
+        [false, true],
+      );
     });
 
-    testWidgets('reference points in degrees are shown as they are',
-        (tester) async {
+    testWidgets('reference points in degrees are shown as they are', (
+      tester,
+    ) async {
       final s = section(
         's',
         const Survey(
           stretches: [],
-          referencePoints: [ReferencePoint(Point(1, 0), 8.78839, 46.97664, 700)],
+          referencePoints: [
+            ReferencePoint(Point(1, 0), 8.78839, 46.97664, 700),
+          ],
         ),
       );
-      final degreesCave =
-          cave([s]).copyWith(coordinateSystem: CoordinateSystem.wgs84);
+      final degreesCave = cave([s])
+          .copyWith(coordinateSystem: CoordinateSystem.wgs84);
       final navigation = ViewNavigation();
       await pumpDataView(
-          tester,
-          SelectionState()..selectSection(degreesCave, s),
-          MeasurementService(SettingsController()),
-          navigation: navigation,
-          settings: SettingsController(
-              const Settings(lengthUnit: LengthUnit.feet)));
+        tester,
+        SelectionState()..selectSection(degreesCave, s),
+        MeasurementService(SettingsController()),
+        navigation: navigation,
+        settings: SettingsController(
+          const Settings(lengthUnit: LengthUnit.feet),
+        ),
+      );
 
       navigation.showReferencePoints();
       await tester.pumpAndSettle();
@@ -332,33 +374,42 @@ void main() {
       expect(find.text('2296.588'), findsOneWidget);
     });
 
-    testWidgets('reference points are shown in the cave\'s coordinate system',
-        (tester) async {
+    testWidgets('reference points are shown in the cave\'s coordinate system', (
+      tester,
+    ) async {
       final s = section(
         's',
         const Survey(
           stretches: [],
           referencePoints: [
-            ReferencePoint(Point(1, 0), 8.78839, 46.97664, 700,
-                coordinateSystem: CoordinateSystem.wgs84),
+            ReferencePoint(
+              Point(1, 0),
+              8.78839,
+              46.97664,
+              700,
+              coordinateSystem: CoordinateSystem.wgs84,
+            ),
           ],
         ),
       );
       final swissCave = cave([s]);
       final navigation = ViewNavigation();
       await pumpDataView(
-          tester,
-          SelectionState()..selectSection(swissCave, s),
-          MeasurementService(SettingsController()),
-          navigation: navigation,
-          settings: SettingsController(
-              const Settings(lengthUnit: LengthUnit.feet)));
+        tester,
+        SelectionState()..selectSection(swissCave, s),
+        MeasurementService(SettingsController()),
+        navigation: navigation,
+        settings: SettingsController(
+          const Settings(lengthUnit: LengthUnit.feet),
+        ),
+      );
       navigation.showReferencePoints();
       await tester.pumpAndSettle();
 
       // In LV95 metres, while the altitude follows the length unit
-      final (:east, :north) = CoordinateSystem.swiss
-          .fromGeo(const GeoPosition(46.97664, 8.78839));
+      final (:east, :north) = CoordinateSystem.swiss.fromGeo(
+        const GeoPosition(46.97664, 8.78839),
+      );
       expect(find.text('East'), findsOneWidget);
       expect(find.text(formatNumber(east)), findsOneWidget);
       expect(find.text(formatNumber(north)), findsOneWidget);
@@ -371,8 +422,13 @@ void main() {
         const Survey(
           stretches: [],
           referencePoints: [
-            ReferencePoint(Point(1, 0), 1, 2, 650,
-                coordinateSystem: CoordinateSystem.swiss),
+            ReferencePoint(
+              Point(1, 0),
+              1,
+              2,
+              650,
+              coordinateSystem: CoordinateSystem.swiss,
+            ),
           ],
         ),
       );
@@ -380,12 +436,18 @@ void main() {
       /// Shows the reference points with [location] and opens the measuring
       /// dialog from the row's menu
       Future<SelectionState> open(
-          WidgetTester tester, _FakeLocationService location) async {
+        WidgetTester tester,
+        _FakeLocationService location,
+      ) async {
         final selection = SelectionState()..selectSection(cave([s]), s);
         final navigation = ViewNavigation();
         await pumpDataView(
-            tester, selection, MeasurementService(SettingsController()),
-            navigation: navigation, location: location);
+          tester,
+          selection,
+          MeasurementService(SettingsController()),
+          navigation: navigation,
+          location: location,
+        );
         navigation.showReferencePoints();
         await tester.pumpAndSettle();
         await openMenuOn(tester, '1.0');
@@ -396,34 +458,42 @@ void main() {
         return selection;
       }
 
-      testWidgets('averages the fixes into the reference point',
-          (tester) async {
+      testWidgets('averages the fixes into the reference point', (
+        tester,
+      ) async {
         final location = _FakeLocationService();
         final selection = await open(tester, location);
         expect(find.text('Waiting for the first position…'), findsOneWidget);
 
         location.fixesController
-          ..add(const LocationFix(
+          ..add(
+            const LocationFix(
               latitude: 46.9766,
               longitude: 8.7884,
               altitude: 735,
-              accuracy: 4))
-          ..add(const LocationFix(
+              accuracy: 4,
+            ),
+          )
+          ..add(
+            const LocationFix(
               latitude: 46.9768,
               longitude: 8.7886,
               altitude: 737,
-              accuracy: 4));
+              accuracy: 4,
+            ),
+          );
         await tester.pump();
         Finder inDialog(String text) => find.descendant(
-            of: find.byType(AlertDialog), matching: find.text(text));
+          of: find.byType(AlertDialog),
+          matching: find.text(text),
+        );
         expect(inDialog('2'), findsOneWidget);
         expect(inDialog('±4.0 m'), findsOneWidget);
 
         await tester.tap(find.text('Use position'));
         await tester.pumpAndSettle();
 
-        final point =
-            selection.selectedSection!.survey.referencePoints.single;
+        final point = selection.selectedSection!.survey.referencePoints.single;
         expect(point.coordinateSystem, CoordinateSystem.wgs84);
         expect(point.north, closeTo(46.9767, 1e-12));
         expect(point.east, closeTo(8.7885, 1e-12));
@@ -434,27 +504,30 @@ void main() {
       testWidgets('keeps the altitude if none is measured', (tester) async {
         final location = _FakeLocationService();
         final selection = await open(tester, location);
-        location.fixesController.add(const LocationFix(
-            latitude: 46.9766, longitude: 8.7884, accuracy: 4));
+        location.fixesController.add(
+          const LocationFix(latitude: 46.9766, longitude: 8.7884, accuracy: 4),
+        );
         await tester.pump();
         await tester.tap(find.text('Use position'));
         await tester.pumpAndSettle();
 
-        expect(selection.selectedSection!.survey.referencePoints.single.altitude,
-            650);
+        expect(
+          selection.selectedSection!.survey.referencePoints.single.altitude,
+          650,
+        );
       });
 
       testWidgets('cancelling keeps the reference point', (tester) async {
         final location = _FakeLocationService();
         final selection = await open(tester, location);
-        location.fixesController.add(const LocationFix(
-            latitude: 46.9766, longitude: 8.7884, accuracy: 4));
+        location.fixesController.add(
+          const LocationFix(latitude: 46.9766, longitude: 8.7884, accuracy: 4),
+        );
         await tester.pump();
         await tester.tap(find.text('Cancel'));
         await tester.pumpAndSettle();
 
-        final point =
-            selection.selectedSection!.survey.referencePoints.single;
+        final point = selection.selectedSection!.survey.referencePoints.single;
         expect(point.east, 1);
         expect(point.coordinateSystem, CoordinateSystem.swiss);
       });
@@ -471,8 +544,9 @@ void main() {
       });
     });
 
-    testWidgets('a new reference point is at the last measured station',
-        (tester) async {
+    testWidgets('a new reference point is at the last measured station', (
+      tester,
+    ) async {
       // 1.1 is measured in another section, which has a reference point
       final other = section(
         'other',
@@ -491,20 +565,26 @@ void main() {
       final selection = SelectionState()..selectSection(cave([other, s]), s);
       final navigation = ViewNavigation();
       await pumpDataView(
-          tester, selection, MeasurementService(SettingsController()),
-          navigation: navigation);
+        tester,
+        selection,
+        MeasurementService(SettingsController()),
+        navigation: navigation,
+      );
       navigation.showReferencePoints();
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.add).hitTestable());
       await tester.pumpAndSettle();
 
-      expect(selection.selectedSection?.survey.referencePoints.single.id,
-          const Point(1, 1));
+      expect(
+        selection.selectedSection?.survey.referencePoints.single.id,
+        const Point(1, 1),
+      );
     });
 
-    testWidgets('shows the reference points when asked, even with none',
-        (tester) async {
+    testWidgets('shows the reference points when asked, even with none', (
+      tester,
+    ) async {
       final s = section(
         's',
         const Survey(
@@ -513,16 +593,20 @@ void main() {
         ),
       );
       final navigation = ViewNavigation();
-      await pumpDataView(tester, SelectionState()..selectSection(cave([s]), s),
-          MeasurementService(SettingsController()),
-          navigation: navigation);
+      await pumpDataView(
+        tester,
+        SelectionState()..selectSection(cave([s]), s),
+        MeasurementService(SettingsController()),
+        navigation: navigation,
+      );
 
       navigation.showReferencePoints();
       await tester.pumpAndSettle();
 
       expect(
-          tester.widget<ToggleButtons>(find.byType(ToggleButtons)).isSelected,
-          [false, true]);
+        tester.widget<ToggleButtons>(find.byType(ToggleButtons)).isSelected,
+        [false, true],
+      );
       expect(navigation.pendingTarget, isNull);
     });
   });
@@ -536,22 +620,32 @@ void main() {
       ),
     );
 
-    testWidgets('a new section continues from the last row of the cave',
-        (tester) async {
+    testWidgets('a new section continues from the last row of the cave', (
+      tester,
+    ) async {
       final current = section('current');
       final selectionState = SelectionState()
         ..selectSection(cave([previous, current]), current);
       final measurementService = MeasurementService(
-          SettingsController(const Settings(smartModeEnabled: false)));
+        SettingsController(const Settings(smartModeEnabled: false)),
+      );
       await pumpDataView(tester, selectionState, measurementService);
 
       expect(find.text('Current: 1.1'), findsOneWidget);
 
       measurementService.addMeasurement(
-          distance: 2, azimuth: 0, inclination: 0, isStretch: false);
+        distance: 2,
+        azimuth: 0,
+        inclination: 0,
+        isStretch: false,
+      );
       await tester.pumpAndSettle();
       measurementService.addMeasurement(
-          distance: 3, azimuth: 0, inclination: 0, isStretch: true);
+        distance: 3,
+        azimuth: 0,
+        inclination: 0,
+        isStretch: true,
+      );
       await tester.pumpAndSettle();
 
       final stretches = selectionState.selectedSection!.survey.stretches;
@@ -562,8 +656,9 @@ void main() {
       expect(find.text('Current: 1.2'), findsOneWidget);
     });
 
-    testWidgets('a smart mode triple becomes a shot to the next station',
-        (tester) async {
+    testWidgets('a smart mode triple becomes a shot to the next station', (
+      tester,
+    ) async {
       final current = section('current');
       final selectionState = SelectionState()
         ..selectSection(cave([previous, current]), current);
@@ -572,7 +667,11 @@ void main() {
 
       for (var i = 0; i < 3; i++) {
         measurementService.addMeasurement(
-            distance: 4, azimuth: 30, inclination: 5, isStretch: true);
+          distance: 4,
+          azimuth: 30,
+          inclination: 5,
+          isStretch: true,
+        );
         await tester.pumpAndSettle();
       }
 
@@ -583,8 +682,9 @@ void main() {
       expect(measurementService.currentStation, const Point(1, 2));
     });
 
-    testWidgets('rows of other sections are shown but cannot be edited',
-        (tester) async {
+    testWidgets('rows of other sections are shown but cannot be edited', (
+      tester,
+    ) async {
       final current = section(
         'current',
         const Survey(
@@ -595,7 +695,10 @@ void main() {
       final selectionState = SelectionState()
         ..selectSection(cave([previous, current]), current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
 
       expect(find.text('5.00'), findsOneWidget);
 
@@ -619,13 +722,14 @@ void main() {
     );
 
     Future<void> pump(WidgetTester tester) => pumpDataView(
-          tester,
-          SelectionState()..selectSection(cave([current]), current),
-          MeasurementService(SettingsController()),
-        );
+      tester,
+      SelectionState()..selectSection(cave([current]), current),
+      MeasurementService(SettingsController()),
+    );
 
-    testWidgets('offer no station actions on a measurement cell',
-        (tester) async {
+    testWidgets('offer no station actions on a measurement cell', (
+      tester,
+    ) async {
       await pump(tester);
 
       await openMenuOn(tester, '5.00');
@@ -635,8 +739,7 @@ void main() {
       expect(find.text('Delete'), findsOneWidget);
     });
 
-    testWidgets('offer no station actions on an empty To cell',
-        (tester) async {
+    testWidgets('offer no station actions on an empty To cell', (tester) async {
       await pump(tester);
 
       await openMenuOn(tester, '');
@@ -657,8 +760,9 @@ void main() {
       ),
     );
 
-    testWidgets('on a To cell starts a new series at that station',
-        (tester) async {
+    testWidgets('on a To cell starts a new series at that station', (
+      tester,
+    ) async {
       final current = section(
         'current',
         const Survey(
@@ -683,8 +787,9 @@ void main() {
       expect(measurementService.currentStation, const Point(3, 0));
     });
 
-    testWidgets('on a From cell starts a new series at that station',
-        (tester) async {
+    testWidgets('on a From cell starts a new series at that station', (
+      tester,
+    ) async {
       final current = section(
         'current',
         const Survey(
@@ -695,7 +800,10 @@ void main() {
       final selectionState = SelectionState()
         ..selectSection(cave([other, current]), current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
 
       await startHereOn(tester, '1.0');
 
@@ -704,8 +812,9 @@ void main() {
       expect(dummy.to, const Point(3, 0));
     });
 
-    testWidgets('on a reference point starts a new series at its station',
-        (tester) async {
+    testWidgets('on a reference point starts a new series at its station', (
+      tester,
+    ) async {
       final current = section(
         'current',
         const Survey(
@@ -729,8 +838,9 @@ void main() {
       expect(measurementService.currentStation, const Point(3, 0));
     });
 
-    testWidgets('in an empty section starts at its first series',
-        (tester) async {
+    testWidgets('in an empty section starts at its first series', (
+      tester,
+    ) async {
       final current = section('current').withFirstSeries(100);
       final selectionState = SelectionState()
         ..selectSection(cave([other, current]), current);
@@ -746,8 +856,9 @@ void main() {
       expect(measurementService.currentStation, const Point(100, 0));
     });
 
-    testWidgets('follows the highest series of a section with a first series',
-        (tester) async {
+    testWidgets('follows the highest series of a section with a first series', (
+      tester,
+    ) async {
       final current = section(
         'current',
         const Survey(
@@ -761,7 +872,10 @@ void main() {
       final selectionState = SelectionState()
         ..selectSection(cave([other, current]), current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
 
       await startHereOn(tester, '100.1');
 
@@ -784,18 +898,26 @@ void main() {
       ),
     );
 
-    Future<void> choose(WidgetTester tester, String cellText, String item) async {
+    Future<void> choose(
+      WidgetTester tester,
+      String cellText,
+      String item,
+    ) async {
       await openMenuOn(tester, cellText);
       await tester.tap(find.text(item));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('turn a cross section into a shot and renumber after it',
-        (tester) async {
+    testWidgets('turn a cross section into a shot and renumber after it', (
+      tester,
+    ) async {
       final selectionState = SelectionState()
         ..selectSection(cave([current]), current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
 
       await choose(tester, '7.00', 'To survey shot');
 
@@ -810,12 +932,19 @@ void main() {
       final selectionState = SelectionState()
         ..selectSection(cave([current]), current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
       selectionState.changeSection(
-          'current',
-          (s) => s.copyWith(
-              survey: s.survey.updateStretchAt(
-                  0, s.survey.stretches[0].copyWith(to: const Point(1, 5)))));
+        'current',
+        (s) => s.copyWith(
+          survey: s.survey.updateStretchAt(
+            0,
+            s.survey.stretches[0].copyWith(to: const Point(1, 5)),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await choose(tester, '5.00', 'Renumber');
@@ -826,12 +955,16 @@ void main() {
       expect(stretches[2].to, const Point(1, 6));
     });
 
-    testWidgets('flip a survey shot between forward and backward',
-        (tester) async {
+    testWidgets('flip a survey shot between forward and backward', (
+      tester,
+    ) async {
       final selectionState = SelectionState()
         ..selectSection(cave([current]), current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
 
       await choose(tester, '5.00', 'Flip');
 
@@ -842,9 +975,10 @@ void main() {
 
     testWidgets('offer only the action matching the row', (tester) async {
       await pumpDataView(
-          tester,
-          SelectionState()..selectSection(cave([current]), current),
-          MeasurementService(SettingsController()));
+        tester,
+        SelectionState()..selectSection(cave([current]), current),
+        MeasurementService(SettingsController()),
+      );
 
       await openMenuOn(tester, '5.00');
       expect(find.text('Flip'), findsOneWidget);
@@ -857,8 +991,9 @@ void main() {
       expect(find.text('To survey shot'), findsOneWidget);
     });
 
-    testWidgets('turn a cross section into a backward shot if set',
-        (tester) async {
+    testWidgets('turn a cross section into a backward shot if set', (
+      tester,
+    ) async {
       final selectionState = SelectionState()
         ..selectSection(cave([current]), current);
       await pumpDataView(
@@ -866,7 +1001,8 @@ void main() {
         selectionState,
         MeasurementService(SettingsController()),
         settings: SettingsController(
-            const Settings(shotDirection: ShotDirection.backward)),
+          const Settings(shotDirection: ShotDirection.backward),
+        ),
       );
 
       await choose(tester, '7.00', 'To survey shot');
@@ -879,9 +1015,10 @@ void main() {
     testWidgets('are not offered on rows of other sections', (tester) async {
       final later = section('later');
       await pumpDataView(
-          tester,
-          SelectionState()..selectSection(cave([current, later]), later),
-          MeasurementService(SettingsController()));
+        tester,
+        SelectionState()..selectSection(cave([current, later]), later),
+        MeasurementService(SettingsController()),
+      );
 
       await openMenuOn(tester, '5.00');
       expect(find.text('Flip'), findsNothing);
@@ -910,58 +1047,67 @@ void main() {
     );
 
     testWidgets(
-        'at the last station of a series appends a dummy cross section there',
-        (tester) async {
-      final selectionState = SelectionState()
-        ..selectSection(cave([current]), current);
-      final measurementService = MeasurementService(SettingsController());
-      await pumpDataView(tester, selectionState, measurementService);
+      'at the last station of a series appends a dummy cross section there',
+      (tester) async {
+        final selectionState = SelectionState()
+          ..selectSection(cave([current]), current);
+        final measurementService = MeasurementService(SettingsController());
+        await pumpDataView(tester, selectionState, measurementService);
 
-      await openMenuOn(tester, '1.2');
-      await tester.tap(find.text('Continue here'));
-      await tester.pumpAndSettle();
+        await openMenuOn(tester, '1.2');
+        await tester.tap(find.text('Continue here'));
+        await tester.pumpAndSettle();
 
-      final stretches = selectionState.selectedSection!.survey.stretches;
-      expect(stretches, hasLength(5));
-      final dummy = stretches.last;
-      expect(dummy.from, const Point(1, 2));
-      expect(dummy.to, isNull);
-      expect(dummy.distance, 0);
-      expect(measurementService.currentStation, const Point(1, 2));
-      expect(measurementService.nextStation, const Point(1, 3));
-    });
+        final stretches = selectionState.selectedSection!.survey.stretches;
+        expect(stretches, hasLength(5));
+        final dummy = stretches.last;
+        expect(dummy.from, const Point(1, 2));
+        expect(dummy.to, isNull);
+        expect(dummy.distance, 0);
+        expect(measurementService.currentStation, const Point(1, 2));
+        expect(measurementService.nextStation, const Point(1, 3));
+      },
+    );
 
-    testWidgets('is offered on the From cell of a backward shot ending a series',
-        (tester) async {
-      final backward = section(
-        'backward',
-        const Survey(
-          stretches: [
-            MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0),
-            MeasuredDistance(Point(1, 2), Point(1, 1), 6, 270, 0),
-          ],
-          referencePoints: [],
-        ),
-      );
-      final selectionState = SelectionState()
-        ..selectSection(cave([backward]), backward);
-      await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+    testWidgets(
+      'is offered on the From cell of a backward shot ending a series',
+      (tester) async {
+        final backward = section(
+          'backward',
+          const Survey(
+            stretches: [
+              MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0),
+              MeasuredDistance(Point(1, 2), Point(1, 1), 6, 270, 0),
+            ],
+            referencePoints: [],
+          ),
+        );
+        final selectionState = SelectionState()
+          ..selectSection(cave([backward]), backward);
+        await pumpDataView(
+          tester,
+          selectionState,
+          MeasurementService(SettingsController()),
+        );
 
-      await openMenuOn(tester, '1.2');
-      await tester.tap(find.text('Continue here'));
-      await tester.pumpAndSettle();
+        await openMenuOn(tester, '1.2');
+        await tester.tap(find.text('Continue here'));
+        await tester.pumpAndSettle();
 
-      final dummy = selectionState.selectedSection!.survey.stretches.last;
-      expect(dummy.from, const Point(1, 2));
-      expect(dummy.to, isNull);
-    });
+        final dummy = selectionState.selectedSection!.survey.stretches.last;
+        expect(dummy.from, const Point(1, 2));
+        expect(dummy.to, isNull);
+      },
+    );
 
     testWidgets('is not offered in the middle of a series', (tester) async {
       final selectionState = SelectionState()
         ..selectSection(cave([current]), current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
 
       await openMenuOn(tester, '1.0');
 
@@ -969,8 +1115,9 @@ void main() {
       expect(find.text('Continue here'), findsNothing);
     });
 
-    testWidgets('is not offered where another section continues the series',
-        (tester) async {
+    testWidgets('is not offered where another section continues the series', (
+      tester,
+    ) async {
       final later = section(
         'later',
         const Survey(
@@ -981,7 +1128,10 @@ void main() {
       final selectionState = SelectionState()
         ..selectSection(cave([current, later]), current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
 
       // 1.2 appears as From in the later section and as To in this one
       await openMenuOn(tester, '1.2', last: true);
@@ -1011,15 +1161,24 @@ void main() {
       ),
     );
     final tripA = Trip(
-        id: 'a', date: DateTime(2026, 10, 1), createdAt: DateTime(2026, 10, 1));
+      id: 'a',
+      date: DateTime(2026, 10, 1),
+      createdAt: DateTime(2026, 10, 1),
+    );
     final tripB = Trip(
-        id: 'b', date: DateTime(2026, 10, 7), createdAt: DateTime(2026, 10, 7));
+      id: 'b',
+      date: DateTime(2026, 10, 7),
+      createdAt: DateTime(2026, 10, 7),
+    );
 
     Future<SelectionState> pump(WidgetTester tester) async {
       final c = cave([previous, current]).addTrip(tripA).addTrip(tripB);
       final selectionState = SelectionState()..selectSection(c, current);
       await pumpDataView(
-          tester, selectionState, MeasurementService(SettingsController()));
+        tester,
+        selectionState,
+        MeasurementService(SettingsController()),
+      );
       await tester.tap(find.byTooltip('Edit cells'));
       await tester.pumpAndSettle();
       return selectionState;
@@ -1033,12 +1192,13 @@ void main() {
     }
 
     List<num> distances(SelectionState selectionState) => [
-          for (final s in selectionState.selectedSection!.survey.stretches)
-            s.distance,
-        ];
+      for (final s in selectionState.selectedSection!.survey.stretches)
+        s.distance,
+    ];
 
-    testWidgets('only rows of the selected section can be checked',
-        (tester) async {
+    testWidgets('only rows of the selected section can be checked', (
+      tester,
+    ) async {
       await pump(tester);
       // The header's and one per row of the selected section
       expect(find.byType(Checkbox), findsNWidgets(4));
@@ -1050,9 +1210,11 @@ void main() {
       bool shownAsField(String text) => find
           .ancestor(
             of: find.text(text),
-            matching: find.byWidgetPredicate((w) =>
-                w is Container &&
-                (w.decoration as BoxDecoration?)?.border != null),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  (w.decoration as BoxDecoration?)?.border != null,
+            ),
           )
           .evaluate()
           .isNotEmpty;
@@ -1067,8 +1229,9 @@ void main() {
       expect(shownAsField('2.00'), isFalse);
     });
 
-    testWidgets('the checkboxes and fields keep the height of the rows',
-        (tester) async {
+    testWidgets('the checkboxes and fields keep the height of the rows', (
+      tester,
+    ) async {
       await pump(tester);
       final inEditMode = tester.getTopLeft(find.text('4.00')).dy;
       await tester.tap(find.byTooltip('Edit cells'));
@@ -1084,8 +1247,9 @@ void main() {
       expect(find.text('1 row selected'), findsOneWidget);
     });
 
-    testWidgets('delete removes the checked rows in one undo step',
-        (tester) async {
+    testWidgets('delete removes the checked rows in one undo step', (
+      tester,
+    ) async {
       final selectionState = await pump(tester);
       await check(tester, 0);
       await check(tester, 2);
@@ -1101,8 +1265,9 @@ void main() {
       expect(distances(selectionState), [2, 3, 4]);
     });
 
-    testWidgets('the header checkbox checks all rows of the selected section',
-        (tester) async {
+    testWidgets('the header checkbox checks all rows of the selected section', (
+      tester,
+    ) async {
       final selectionState = await pump(tester);
       await tester.tap(find.byType(Checkbox).first);
       await tester.pumpAndSettle();
@@ -1111,12 +1276,15 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       expect(distances(selectionState), isEmpty);
-      expect(selectionState.selectedCave!.allSections.first.survey.stretches,
-          hasLength(1));
+      expect(
+        selectionState.selectedCave!.allSections.first.survey.stretches,
+        hasLength(1),
+      );
     });
 
-    testWidgets('set trip assigns the picked trip to the checked rows',
-        (tester) async {
+    testWidgets('set trip assigns the picked trip to the checked rows', (
+      tester,
+    ) async {
       final selectionState = await pump(tester);
       await check(tester, 1);
       await check(tester, 2);
@@ -1145,8 +1313,9 @@ void main() {
 
       expect(find.textContaining('selected'), findsNothing);
       expect(
-          tester.widgetList<Checkbox>(find.byType(Checkbox)).map((c) => c.value),
-          everyElement(false));
+        tester.widgetList<Checkbox>(find.byType(Checkbox)).map((c) => c.value),
+        everyElement(false),
+      );
     });
   });
 }

@@ -26,11 +26,7 @@ class ExplorerPath {
 
   /// Create a path pointing to a section
   ExplorerPath toSection(String sectionId) {
-    return ExplorerPath(
-      caveId: caveId,
-      areaIds: areaIds,
-      sectionId: sectionId,
-    );
+    return ExplorerPath(caveId: caveId, areaIds: areaIds, sectionId: sectionId);
   }
 
   /// Go up one level (remove last area or section)

@@ -37,7 +37,10 @@ class LocalCaveRepository implements CaveRepository {
   final Map<String, Future<void>> _sectionWrites = {};
 
   Future<void> _queueSectionWrite(
-      String caveId, String sectionId, Future<void> Function() write) {
+    String caveId,
+    String sectionId,
+    Future<void> Function() write,
+  ) {
     final key = '$caveId/$sectionId';
     final previous = _sectionWrites[key] ?? Future<void>.value();
     // A failed write must not block the ones after it
@@ -109,14 +112,16 @@ class LocalCaveRepository implements CaveRepository {
           try {
             final json = jsonDecode(await caveFile.readAsString());
             final cave = CaveFile.fromJson(json as Map<String, dynamic>);
-            summaries.add(CaveSummary(
-              id: cave.id,
-              name: cave.name,
-              description: cave.description,
-              createdAt: cave.createdAt,
-              modifiedAt: cave.modifiedAt,
-              sectionCount: _countSections(cave),
-            ));
+            summaries.add(
+              CaveSummary(
+                id: cave.id,
+                name: cave.name,
+                description: cave.description,
+                createdAt: cave.createdAt,
+                modifiedAt: cave.modifiedAt,
+                sectionCount: _countSections(cave),
+              ),
+            );
           } catch (e) {
             // Skip invalid cave files
           }
@@ -185,14 +190,19 @@ class LocalCaveRepository implements CaveRepository {
   /// A section that fails to save is still returned converted; it is saved
   /// with its next change, or converted again on the next load.
   Future<Cave> _anchorSketches(
-      Cave cave, Map<String, _SketchesInWorld> inWorld) async {
+    Cave cave,
+    Map<String, _SketchesInWorld> inWorld,
+  ) async {
     final stations = SketchStations.of(cave.combinedSurvey);
     var anchored = cave;
     for (final section in cave.allSections) {
       final flags = inWorld[section.id];
       if (flags == null) continue;
-      final converted = stations.anchored(section,
-          outline: flags.outline, sideView: flags.sideView);
+      final converted = stations.anchored(
+        section,
+        outline: flags.outline,
+        sideView: flags.sideView,
+      );
       anchored = anchored.replaceSection(converted);
       try {
         await saveSection(cave.id, converted);
@@ -226,7 +236,8 @@ class LocalCaveRepository implements CaveRepository {
   /// The section stored in [sectionDir], and which of its sketches are in
   /// world coordinates, if any
   Future<({Section section, _SketchesInWorld? inWorld})?> _loadSection(
-      Directory sectionDir) async {
+    Directory sectionDir,
+  ) async {
     final sectionFile = _sectionFile(sectionDir);
     if (!await sectionFile.exists()) {
       return null;
@@ -245,7 +256,8 @@ class LocalCaveRepository implements CaveRepository {
     if (await outlineFile.exists()) {
       final bytes = await outlineFile.readAsBytes();
       outlineSketch = SketchSerializer.sketchFromBytes(bytes);
-      outlineInWorld = SketchSerializer.isInWorldCoordinates(bytes) &&
+      outlineInWorld =
+          SketchSerializer.isInWorldCoordinates(bytes) &&
           !outlineSketch.isEmpty;
     }
 
@@ -253,7 +265,8 @@ class LocalCaveRepository implements CaveRepository {
     if (await sideViewFile.exists()) {
       final bytes = await sideViewFile.readAsBytes();
       sideViewSketch = SketchSerializer.sketchFromBytes(bytes);
-      sideViewInWorld = SketchSerializer.isInWorldCoordinates(bytes) &&
+      sideViewInWorld =
+          SketchSerializer.isInWorldCoordinates(bytes) &&
           !sideViewSketch.isEmpty;
     }
 
@@ -276,13 +289,16 @@ class LocalCaveRepository implements CaveRepository {
   }
 
   Cave _buildCave(
-      CaveFile caveData, Map<String, Section> loaded, List<Trip> trips) {
+    CaveFile caveData,
+    Map<String, Section> loaded,
+    List<Trip> trips,
+  ) {
     // Reference points stored without a coordinate system are in the cave's
     final sections = {
       for (final MapEntry(:key, :value) in loaded.entries)
         key: value.copyWith(
-            survey: value.survey
-                .withReferenceSystem(caveData.coordinateSystem)),
+          survey: value.survey.withReferenceSystem(caveData.coordinateSystem),
+        ),
     };
     return Cave(
       id: caveData.id,
@@ -350,7 +366,10 @@ class LocalCaveRepository implements CaveRepository {
     final sectionsDir = _sectionsDir(caveDir);
     for (final section in allSections) {
       await _queueSectionWrite(
-          cave.id, section.id, () => _saveSection(sectionsDir, section));
+        cave.id,
+        section.id,
+        () => _saveSection(sectionsDir, section),
+      );
     }
 
     // Write all trips
@@ -370,16 +389,16 @@ class LocalCaveRepository implements CaveRepository {
     if (!await tripsDir.exists()) {
       await tripsDir.create(recursive: true);
     }
-    await _tripFile(tripsDir, trip.id).writeAsString(
-      const JsonEncoder.withIndent('  ').convert(trip.toJson()),
-    );
+    await _tripFile(
+      tripsDir,
+      trip.id,
+    ).writeAsString(const JsonEncoder.withIndent('  ').convert(trip.toJson()));
   }
 
   @override
   Future<void> deleteTrip(String caveId, String tripId) async {
     final cavesDir = await _cavesDir;
-    final tripFile =
-        _tripFile(_tripsDir(_caveDir(cavesDir, caveId)), tripId);
+    final tripFile = _tripFile(_tripsDir(_caveDir(cavesDir, caveId)), tripId);
     if (await tripFile.exists()) {
       await tripFile.delete();
     }
@@ -433,10 +452,14 @@ class LocalCaveRepository implements CaveRepository {
 
     // Write sketches
     final outlineFile = _outlineSketchFile(sectionDir);
-    await outlineFile.writeAsBytes(SketchSerializer.sketchToBytes(section.outlineSketch));
+    await outlineFile.writeAsBytes(
+      SketchSerializer.sketchToBytes(section.outlineSketch),
+    );
 
     final sideViewFile = _sideViewSketchFile(sectionDir);
-    await sideViewFile.writeAsBytes(SketchSerializer.sketchToBytes(section.sideViewSketch));
+    await sideViewFile.writeAsBytes(
+      SketchSerializer.sketchToBytes(section.sideViewSketch),
+    );
   }
 
   @override

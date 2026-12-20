@@ -16,30 +16,52 @@ void main() {
     comment: 'Alice, Bob',
     createdAt: created,
   );
-  final earlierTrip = Trip(id: 't0', date: DateTime(2023, 1, 2), createdAt: created);
+  final earlierTrip = Trip(
+    id: 't0',
+    date: DateTime(2023, 1, 2),
+    createdAt: created,
+  );
 
-  Section section(String id, String name, Survey survey,
-          {Sketch outline = const Sketch(), Sketch sideView = const Sketch()}) =>
-      Section(
-        id: id,
-        name: name,
-        survey: survey,
-        outlineSketch: outline,
-        sideViewSketch: sideView,
-        createdAt: created,
-        modifiedAt: created,
-      );
+  Section section(
+    String id,
+    String name,
+    Survey survey, {
+    Sketch outline = const Sketch(),
+    Sketch sideView = const Sketch(),
+  }) => Section(
+    id: id,
+    name: name,
+    survey: survey,
+    outlineSketch: outline,
+    sideViewSketch: sideView,
+    createdAt: created,
+    modifiedAt: created,
+  );
 
   final entrance = section(
     's1',
     'Entrance',
     const Survey(
       stretches: [
-        MeasuredDistance(Point(1, 0), Point(1, 1), 10, 90, 0,
-            tripId: 't1', comment: 'squeeze'),
+        MeasuredDistance(
+          Point(1, 0),
+          Point(1, 1),
+          10,
+          90,
+          0,
+          tripId: 't1',
+          comment: 'squeeze',
+        ),
         MeasuredDistance(Point(1, 1), null, 2, 0, 0, tripId: 't1'),
-        MeasuredDistance(Point(1, 2), Point(1, 1), 5, 270, 0,
-            tripId: 't1', flipped: true),
+        MeasuredDistance(
+          Point(1, 2),
+          Point(1, 1),
+          5,
+          270,
+          0,
+          tripId: 't1',
+          flipped: true,
+        ),
         MeasuredDistance(Point(1, 2), Point(1, 3), 3, 0, -90, tripId: 't0'),
         MeasuredDistance(Point(1, 3), Point(1, 4), 1, 0, 0),
       ],
@@ -47,13 +69,21 @@ void main() {
         ReferencePoint(Point(1, 0), 100, 200, 300, comment: 'GPS'),
       ],
     ),
-    outline: const Sketch(anchor: Point(1, 0), strokes: [
-      Stroke(points: [Offset(0, 0), Offset(10, -1)], color: SketchColors.red),
-    ]),
+    outline: const Sketch(
+      anchor: Point(1, 0),
+      strokes: [
+        Stroke(points: [Offset(0, 0), Offset(10, -1)], color: SketchColors.red),
+      ],
+    ),
     // Without an anchor, relative to the section's first station
-    sideView: const Sketch(strokes: [
-      Stroke(points: [Offset(0, 0), Offset(1, -2)], color: SketchColors.black),
-    ]),
+    sideView: const Sketch(
+      strokes: [
+        Stroke(
+          points: [Offset(0, 0), Offset(1, -2)],
+          color: SketchColors.black,
+        ),
+      ],
+    ),
   );
   final cave = Cave(
     id: 'c',
@@ -84,11 +114,19 @@ void main() {
       /// The lines of the fixed stations' centreline for [references] in
       /// [system]
       List<String> fixes(
-          CoordinateSystem system, List<ReferencePoint> references) {
+        CoordinateSystem system,
+        List<ReferencePoint> references,
+      ) {
         final s = section(
-            's', 'S', Survey(stretches: const [], referencePoints: references));
+          's',
+          'S',
+          Survey(stretches: const [], referencePoints: references),
+        );
         final text = TherionFile.survey(
-            cave.copyWith(sections: [s], coordinateSystem: system), [s], 'S');
+          cave.copyWith(sections: [s], coordinateSystem: system),
+          [s],
+          'S',
+        );
         final lines = text.split('\n');
         final start = lines.indexOf('  centreline');
         return lines.sublist(start + 1, lines.indexOf('  endcentreline'));
@@ -96,54 +134,56 @@ void main() {
 
       test('is the EPSG code of the Swiss grid', () {
         expect(
-            fixes(CoordinateSystem.swiss, const [
-              ReferencePoint(Point(1, 0), 2702698, 1203724, 735),
-              ReferencePoint(Point(2, 0), 702698, 203724, 735),
-            ]),
-            [
-              '    cs EPSG:2056',
-              '    fix 1.0 2702698.000 1203724.000 735.000',
-              '    cs EPSG:21781',
-              '    fix 2.0 702698.000 203724.000 735.000',
-            ]);
+          fixes(CoordinateSystem.swiss, const [
+            ReferencePoint(Point(1, 0), 2702698, 1203724, 735),
+            ReferencePoint(Point(2, 0), 702698, 203724, 735),
+          ]),
+          [
+            '    cs EPSG:2056',
+            '    fix 1.0 2702698.000 1203724.000 735.000',
+            '    cs EPSG:21781',
+            '    fix 2.0 702698.000 203724.000 735.000',
+          ],
+        );
       });
 
       test('names the UTM zone and hemisphere', () {
         expect(
-            fixes(const Utm(33, south: true), const [
-              ReferencePoint(Point(1, 0), 512345, 7190000, 1200),
-            ]).first,
-            '    cs UTM33S');
+          fixes(const Utm(33, south: true), const [
+            ReferencePoint(Point(1, 0), 512345, 7190000, 1200),
+          ]).first,
+          '    cs UTM33S',
+        );
         expect(
-            fixes(const Utm(32), const [
-              ReferencePoint(Point(1, 0), 512345, 5200000, 1200),
-            ]).first,
-            '    cs UTM32');
+          fixes(const Utm(32), const [
+            ReferencePoint(Point(1, 0), 512345, 5200000, 1200),
+          ]).first,
+          '    cs UTM32',
+        );
       });
 
       test('keeps degrees as they are, longitude first', () {
         expect(
-            fixes(CoordinateSystem.wgs84, const [
-              ReferencePoint(Point(1, 0), 8.78839, 46.97664, 735),
-            ]),
-            [
-              '    cs long-lat',
-              '    fix 1.0 8.7883900 46.9766400 735.000',
-            ]);
+          fixes(CoordinateSystem.wgs84, const [
+            ReferencePoint(Point(1, 0), 8.78839, 46.97664, 735),
+          ]),
+          ['    cs long-lat', '    fix 1.0 8.7883900 46.9766400 735.000'],
+        );
       });
 
       test('is local for points that do not fit the system', () {
         expect(
-            fixes(CoordinateSystem.swiss, const [
-              ReferencePoint(Point(1, 0), 2702698, 1203724, 735),
-              ReferencePoint(Point(2, 0), 10, 20, 30),
-            ]),
-            [
-              '    cs EPSG:2056',
-              '    fix 1.0 2702698.000 1203724.000 735.000',
-              '    cs local',
-              '    fix 2.0 10.000 20.000 30.000',
-            ]);
+          fixes(CoordinateSystem.swiss, const [
+            ReferencePoint(Point(1, 0), 2702698, 1203724, 735),
+            ReferencePoint(Point(2, 0), 10, 20, 30),
+          ]),
+          [
+            '    cs EPSG:2056',
+            '    fix 1.0 2702698.000 1203724.000 735.000',
+            '    cs local',
+            '    fix 2.0 10.000 20.000 30.000',
+          ],
+        );
       });
     });
 
@@ -186,12 +226,17 @@ void main() {
       final autoCave = cave.copyWith(trips: [earlierTrip, auto]);
       final lines = TherionFile.survey(autoCave, [entrance], 'S').split('\n');
       final value = autoCave.automaticDeclination(auto.date);
-      expect(lines, contains('    declination ${value.toStringAsFixed(2)} degrees'));
+      expect(
+        lines,
+        contains('    declination ${value.toStringAsFixed(2)} degrees'),
+      );
     });
 
     test('falls back to a plain survey name', () {
-      expect(TherionFile.survey(cave, [], '  ').split('\n')[1],
-          'survey survey -title "  "');
+      expect(
+        TherionFile.survey(cave, [], '  ').split('\n')[1],
+        'survey survey -title "  "',
+      );
     });
   });
 
@@ -224,8 +269,7 @@ void main() {
       expect(block('TRIP', 'DATE 2023-01-02'), isEmpty);
     });
 
-    test('draws the plan in metres with north up and declination applied',
-        () {
+    test('draws the plan in metres with north up and declination applied', () {
       final plan = block('PLAN', 'ELEVATION');
       expect(plan.sublist(0, 2), ['STATIONS', '100.000\t200.000\t1.0']);
       // 10 m at 90° plus 2.5° declination

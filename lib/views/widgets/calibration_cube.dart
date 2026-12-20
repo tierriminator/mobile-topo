@@ -75,8 +75,10 @@ class _CalibrationCubeState extends State<CalibrationCube> {
     setState(() {
       // The scene follows the finger: dragging right turns the viewer left.
       _yaw = (_yaw - details.delta.dx * _dragSensitivity) % 360;
-      _elevation = (_elevation + details.delta.dy * _dragSensitivity)
-          .clamp(-_maxElevation, _maxElevation);
+      _elevation = (_elevation + details.delta.dy * _dragSensitivity).clamp(
+        -_maxElevation,
+        _maxElevation,
+      );
     });
   }
 
@@ -143,8 +145,8 @@ class _CubePainter extends CustomPainter {
     math.cos(yaw * math.pi / 180) * math.cos(elevation * math.pi / 180),
     -math.sin(elevation * math.pi / 180),
   );
-  late final vm.Vector3 _screenRight =
-      _viewDir.cross(vm.Vector3(0, 0, 1))..normalize();
+  late final vm.Vector3 _screenRight = _viewDir.cross(vm.Vector3(0, 0, 1))
+    ..normalize();
   late final vm.Vector3 _screenUp = _screenRight.cross(_viewDir);
 
   /// Viewer distance from the cube center, in half cube widths.
@@ -176,11 +178,7 @@ class _CubePainter extends CustomPainter {
 
   static final List<vm.Vector3> _corners = [
     for (int i = 0; i < 8; i++)
-      vm.Vector3(
-        i & 1 == 0 ? -1 : 1,
-        i & 2 == 0 ? -1 : 1,
-        i & 4 == 0 ? -1 : 1,
-      ),
+      vm.Vector3(i & 1 == 0 ? -1 : 1, i & 2 == 0 ? -1 : 1, i & 4 == 0 ? -1 : 1),
   ];
 
   /// Corner index pairs that differ in exactly one coordinate.
@@ -221,7 +219,12 @@ class _CubePainter extends CustomPainter {
       ..color = edgeColor
       ..strokeWidth = 1.2;
     for (final (a, b) in _edges) {
-      _dashedLine(canvas, toScreen(corners[a]), toScreen(corners[b]), edgePaint);
+      _dashedLine(
+        canvas,
+        toScreen(corners[a]),
+        toScreen(corners[b]),
+        edgePaint,
+      );
     }
 
     // Face labels, just outside the horizontal faces
@@ -242,20 +245,28 @@ class _CubePainter extends CustomPainter {
 
     // Completed and flagged directions, far ones first and fainter, flagged
     // ones on top
-    final shot = {...completedDirections, ...flaggedDirections}
-        .where((d) => d != currentDirection)
-        .map((d) => (
-              flagged: flaggedDirections.contains(d),
-              tip: _project(_tip(d)),
-            ))
-        .toList()
-      ..sort((a, b) => a.flagged == b.flagged
-          ? b.tip.depth.compareTo(a.tip.depth)
-          : a.flagged ? 1 : -1);
+    final shot =
+        {...completedDirections, ...flaggedDirections}
+            .where((d) => d != currentDirection)
+            .map(
+              (d) => (
+                flagged: flaggedDirections.contains(d),
+                tip: _project(_tip(d)),
+              ),
+            )
+            .toList()
+          ..sort(
+            (a, b) => a.flagged == b.flagged
+                ? b.tip.depth.compareTo(a.tip.depth)
+                : a.flagged
+                ? 1
+                : -1,
+          );
     for (final (flagged: flagged, tip: tip) in shot) {
       final nearness = (1 - tip.depth / math.sqrt(3)) / 2; // 0 far .. 1 near
-      final color =
-          flagged ? CalibrationShotColors.flagged : CalibrationShotColors.done;
+      final color = flagged
+          ? CalibrationShotColors.flagged
+          : CalibrationShotColors.done;
       _arrow(
         canvas,
         center,
@@ -282,10 +293,23 @@ class _CubePainter extends CustomPainter {
         _dashedLine(canvas, foot, tip, guidePaint);
       }
 
-      _arrow(canvas, center, tip, CalibrationShotColors.currentOutline,
-          width: 7, headLength: headLength, outline: 1.5);
-      _arrow(canvas, center, tip, CalibrationShotColors.current,
-          width: 4.5, headLength: headLength);
+      _arrow(
+        canvas,
+        center,
+        tip,
+        CalibrationShotColors.currentOutline,
+        width: 7,
+        headLength: headLength,
+        outline: 1.5,
+      );
+      _arrow(
+        canvas,
+        center,
+        tip,
+        CalibrationShotColors.current,
+        width: 4.5,
+        headLength: headLength,
+      );
     }
 
     // The person calibrating
@@ -299,7 +323,11 @@ class _CubePainter extends CustomPainter {
     if (length == 0) return;
     final step = (b - a) / length;
     for (double s = 0; s < length; s += dash + gap) {
-      canvas.drawLine(a + step * s, a + step * math.min(s + dash, length), paint);
+      canvas.drawLine(
+        a + step * s,
+        a + step * math.min(s + dash, length),
+        paint,
+      );
     }
   }
 
@@ -335,10 +363,14 @@ class _CubePainter extends CustomPainter {
     canvas.drawPath(
       Path()
         ..moveTo(tipPoint.dx, tipPoint.dy)
-        ..lineTo((backPoint + across * halfWidth).dx,
-            (backPoint + across * halfWidth).dy)
-        ..lineTo((backPoint - across * halfWidth).dx,
-            (backPoint - across * halfWidth).dy)
+        ..lineTo(
+          (backPoint + across * halfWidth).dx,
+          (backPoint + across * halfWidth).dy,
+        )
+        ..lineTo(
+          (backPoint - across * halfWidth).dx,
+          (backPoint - across * halfWidth).dy,
+        )
         ..close(),
       Paint()..color = color,
     );
@@ -436,7 +468,11 @@ class _DevicePainter extends CustomPainter {
     );
 
     // Laser exit, pointing away from the viewer
-    canvas.drawCircle(Offset(0, s * 0.03), s * 0.05, Paint()..color = laserColor);
+    canvas.drawCircle(
+      Offset(0, s * 0.03),
+      s * 0.05,
+      Paint()..color = laserColor,
+    );
 
     canvas.restore();
   }

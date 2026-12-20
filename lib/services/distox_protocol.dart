@@ -79,7 +79,9 @@ class DistoXProtocol {
   /// Returns the parsed measurement otherwise.
   DistoXMeasurement? parseMeasurementPacket(Uint8List data) {
     if (data.length != 8) {
-      throw ArgumentError('Measurement packet must be 8 bytes, got ${data.length}');
+      throw ArgumentError(
+        'Measurement packet must be 8 bytes, got ${data.length}',
+      );
     }
 
     final type = data[0] & 0x3F;

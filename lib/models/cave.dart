@@ -36,15 +36,15 @@ class Section {
 
   /// A copy with [firstSeries] replaced; null removes it
   Section withFirstSeries(int? firstSeries) => Section(
-        id: id,
-        name: name,
-        survey: survey,
-        outlineSketch: outlineSketch,
-        sideViewSketch: sideViewSketch,
-        firstSeries: firstSeries,
-        createdAt: createdAt,
-        modifiedAt: modifiedAt,
-      );
+    id: id,
+    name: name,
+    survey: survey,
+    outlineSketch: outlineSketch,
+    sideViewSketch: sideViewSketch,
+    firstSeries: firstSeries,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt,
+  );
 
   /// A copy with the given values replaced. [firstSeries] is kept; use
   /// [withFirstSeries] to change it.
@@ -105,10 +105,7 @@ class Area {
 
   /// Add a sub-area
   Area addSubArea(Area area) {
-    return copyWith(
-      subAreas: [...subAreas, area],
-      modifiedAt: DateTime.now(),
-    );
+    return copyWith(subAreas: [...subAreas, area], modifiedAt: DateTime.now());
   }
 
   /// Add a section
@@ -131,15 +128,18 @@ class Area {
   Area removeSection(String sectionId) {
     return copyWith(
       subAreas: [for (final a in subAreas) a.removeSection(sectionId)],
-      sections: [for (final s in sections) if (s.id != sectionId) s],
+      sections: [
+        for (final s in sections)
+          if (s.id != sectionId) s,
+      ],
     );
   }
 
   /// All sections in this area and its sub-areas (recursive)
   List<Section> get allSections => [
-        ...sections,
-        for (final subArea in subAreas) ...subArea.allSections,
-      ];
+    ...sections,
+    for (final subArea in subAreas) ...subArea.allSections,
+  ];
 
   /// Check if this area is empty
   bool get isEmpty => subAreas.isEmpty && sections.isEmpty;
@@ -214,7 +214,8 @@ class Cave {
   Trip? get activeTrip => trips.isEmpty
       ? null
       : trips.reduce(
-          (a, b) => b.lastActivated.isBefore(a.lastActivated) ? a : b);
+          (a, b) => b.lastActivated.isBefore(a.lastActivated) ? a : b,
+        );
 
   /// Add a trip, which becomes the active one
   Cave addTrip(Trip trip) {
@@ -229,43 +230,45 @@ class Cave {
   /// Remove a trip; if it was the active one, the trip active before becomes
   /// active again
   Cave removeTrip(String tripId) {
-    return copyWith(trips: [for (final t in trips) if (t.id != tripId) t]);
+    return copyWith(
+      trips: [
+        for (final t in trips)
+          if (t.id != tripId) t,
+      ],
+    );
   }
 
   /// Surveyed length measured on the given trip across all sections,
   /// counted like [Survey.totalLength]
   double tripLength(String tripId) => Survey(
-        stretches: [
-          for (final s in allSections)
-            for (final stretch in s.survey.stretches)
-              if (stretch.tripId == tripId) stretch,
-        ],
-        referencePoints: const [],
-      ).totalLength;
+    stretches: [
+      for (final s in allSections)
+        for (final stretch in s.survey.stretches)
+          if (stretch.tripId == tripId) stretch,
+    ],
+    referencePoints: const [],
+  ).totalLength;
 
   /// Surveyed length of the whole cave, counted like [Survey.totalLength]
   double get totalLength => combinedSurvey.totalLength;
 
   /// Altitude difference between the highest and the lowest station
   double get heightDifference {
-    final altitudes = combinedSurvey
-        .computeStationPositions()
-        .values
-        .map((p) => p.altitude);
+    final altitudes = combinedSurvey.computeStationPositions().values.map(
+      (p) => p.altitude,
+    );
     if (altitudes.isEmpty) return 0;
     return altitudes.reduce(math.max) - altitudes.reduce(math.min);
   }
 
   /// Whether any stretch in this cave was measured on the given trip
-  bool isTripUsed(String tripId) => allSections
-      .any((s) => s.survey.stretches.any((stretch) => stretch.tripId == tripId));
+  bool isTripUsed(String tripId) => allSections.any(
+    (s) => s.survey.stretches.any((stretch) => stretch.tripId == tripId),
+  );
 
   /// Add an area at the root level
   Cave addArea(Area area) {
-    return copyWith(
-      areas: [...areas, area],
-      modifiedAt: DateTime.now(),
-    );
+    return copyWith(areas: [...areas, area], modifiedAt: DateTime.now());
   }
 
   /// Add a section at the root level
@@ -288,7 +291,10 @@ class Cave {
   Cave removeSection(String sectionId) {
     return copyWith(
       areas: [for (final a in areas) a.removeSection(sectionId)],
-      sections: [for (final s in sections) if (s.id != sectionId) s],
+      sections: [
+        for (final s in sections)
+          if (s.id != sectionId) s,
+      ],
       modifiedAt: DateTime.now(),
     );
   }
@@ -296,14 +302,16 @@ class Cave {
   /// Trips the given section measured on, in the order they were created
   List<Trip> tripsUsedBy(Section section) {
     final ids = {for (final s in section.survey.stretches) s.tripId};
-    return [for (final trip in trips) if (ids.contains(trip.id)) trip];
+    return [
+      for (final trip in trips)
+        if (ids.contains(trip.id)) trip,
+    ];
   }
 
   /// Trips the given section measured on but no other section did, which
   /// are no longer used once the section is removed
   List<Trip> tripsOnlyUsedBy(String sectionId) {
-    final section =
-        allSections.where((s) => s.id == sectionId).firstOrNull;
+    final section = allSections.where((s) => s.id == sectionId).firstOrNull;
     if (section == null) return const [];
     final rest = removeSection(sectionId);
     return [
@@ -316,9 +324,9 @@ class Cave {
 
   /// All sections in this cave, including those nested in areas
   List<Section> get allSections => [
-        ...sections,
-        for (final area in areas) ...area.allSections,
-      ];
+    ...sections,
+    for (final area in areas) ...area.allSections,
+  ];
 
   /// The surveys of all sections merged into one, so stations shared between
   /// sections connect them into a single network. Each stretch's azimuth is
@@ -326,17 +334,18 @@ class Cave {
   /// computing positions.
   Survey get combinedSurvey {
     final all = allSections;
-    return corrected(Survey(
-      stretches: [for (final s in all) ...s.survey.stretches],
-      referencePoints: [for (final s in all) ...s.survey.referencePoints],
-    ));
+    return corrected(
+      Survey(
+        stretches: [for (final s in all) ...s.survey.stretches],
+        referencePoints: [for (final s in all) ...s.survey.referencePoints],
+      ),
+    );
   }
 
   /// The first reference point of the cave's sections, which gives the
   /// cave's coordinates
-  ReferencePoint? get firstReferencePoint => allSections
-      .expand((s) => s.survey.referencePoints)
-      .firstOrNull;
+  ReferencePoint? get firstReferencePoint =>
+      allSections.expand((s) => s.survey.referencePoints).firstOrNull;
 
   /// The system the coordinates of [ref] were entered in
   CoordinateSystem systemOf(ReferencePoint ref) =>
@@ -350,8 +359,10 @@ class Cave {
   /// [ref] with East and North in [system], by default the cave's: the
   /// coordinates as entered if they are in it already or fit no system,
   /// converted otherwise
-  ReferencePoint inCoordinateSystem(ReferencePoint ref,
-      [CoordinateSystem? system]) {
+  ReferencePoint inCoordinateSystem(
+    ReferencePoint ref, [
+    CoordinateSystem? system,
+  ]) {
     final target = system ?? coordinateSystem;
     if (systemOf(ref) == target) return ref;
     final position = positionOf(ref);
@@ -365,7 +376,9 @@ class Cave {
   /// East or North changed, otherwise with the coordinates as entered, so
   /// they are not converted needlessly
   ReferencePoint editedReferencePoint(
-      ReferencePoint original, ReferencePoint edited) {
+    ReferencePoint original,
+    ReferencePoint edited,
+  ) {
     final shown = inCoordinateSystem(original);
     if (edited.east != shown.east || edited.north != shown.north) {
       return edited;

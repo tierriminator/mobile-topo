@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../../models/cave.dart';
 import '../trip_page.dart';
@@ -9,11 +10,7 @@ class TripBar extends StatelessWidget {
   final Cave cave;
   final VoidCallback onTap;
 
-  const TripBar({
-    super.key,
-    required this.cave,
-    required this.onTap,
-  });
+  const TripBar({super.key, required this.cave, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +35,7 @@ class TripBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   text,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
+                  style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: foreground),
                   overflow: TextOverflow.ellipsis,
                 ),

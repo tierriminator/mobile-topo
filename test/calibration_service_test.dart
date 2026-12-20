@@ -66,35 +66,34 @@ class _Shot {
     double? roll,
     double? gravityScale,
     double? dipOffset,
-  }) =>
-      _Shot(
-        bearing ?? this.bearing,
-        inclination ?? this.inclination,
-        roll ?? this.roll,
-        gravityScale: gravityScale ?? this.gravityScale,
-        dipOffset: dipOffset ?? this.dipOffset,
-      );
+  }) => _Shot(
+    bearing ?? this.bearing,
+    inclination ?? this.inclination,
+    roll ?? this.roll,
+    gravityScale: gravityScale ?? this.gravityScale,
+    dipOffset: dipOffset ?? this.dipOffset,
+  );
 }
 
 double _rad(double deg) => deg * math.pi / 180;
 
 Matrix3 _rotX(double w) => matrix3FromRowMajor([
-      1, 0, 0, //
-      0, math.cos(w), -math.sin(w), //
-      0, math.sin(w), math.cos(w), //
-    ]);
+  1, 0, 0, //
+  0, math.cos(w), -math.sin(w), //
+  0, math.sin(w), math.cos(w), //
+]);
 
 Matrix3 _rotY(double w) => matrix3FromRowMajor([
-      math.cos(w), 0, math.sin(w), //
-      0, 1, 0, //
-      -math.sin(w), 0, math.cos(w), //
-    ]);
+  math.cos(w), 0, math.sin(w), //
+  0, 1, 0, //
+  -math.sin(w), 0, math.cos(w), //
+]);
 
 Matrix3 _rotZ(double w) => matrix3FromRowMajor([
-      math.cos(w), -math.sin(w), 0, //
-      math.sin(w), math.cos(w), 0, //
-      0, 0, 1, //
-    ]);
+  math.cos(w), -math.sin(w), 0, //
+  math.sin(w), math.cos(w), 0, //
+  0, 0, 1, //
+]);
 
 /// Deliver a shot taken at [yaw] (bearing), [pitch] and [roll] in degrees,
 /// as raw counts of a slightly distorted sensor pair.
@@ -114,8 +113,9 @@ void _shootAt(
   final alpha = 27.0 + dipOffset; // angle between gravity and magnetic field
   final down = Vector3(0, 0, 1);
   final body = _rotX(-_rad(roll)).multiplied(_rotY(-_rad(pitch)));
-  final field =
-      body.multiplied(_rotZ(-_rad(yaw))).multiplied(_rotY(_rad(alpha)));
+  final field = body
+      .multiplied(_rotZ(-_rad(yaw)))
+      .multiplied(_rotY(_rad(alpha)));
   final pG = matrix3FromRowMajor([
     16200, 130, -90, //
     -70, 15850, 210, //
@@ -126,43 +126,52 @@ void _shootAt(
     310, 15450, -120, //
     -85, 195, 14550, //
   ]);
-  final g = pG.transformVector(body.transformVector(down) * gravityScale) +
+  final g =
+      pG.transformVector(body.transformVector(down) * gravityScale) +
       Vector3(180, -240, 95);
-  final m = pM.transformVector(field.transformVector(down)) +
-      Vector3(-620, 410, 730);
+  final m =
+      pM.transformVector(field.transformVector(down)) + Vector3(-620, 410, 730);
 
-  service.onCalibrationAccelPacket(CalibrationAccelPacket(
-    gx: g.x.round(),
-    gy: g.y.round(),
-    gz: g.z.round(),
-    measurementNumber: number,
-    sequenceBit: 0,
-  ));
-  service.onCalibrationMagPacket(CalibrationMagPacket(
-    mx: m.x.round(),
-    my: m.y.round(),
-    mz: m.z.round(),
-    measurementNumber: number,
-    sequenceBit: 0,
-  ));
+  service.onCalibrationAccelPacket(
+    CalibrationAccelPacket(
+      gx: g.x.round(),
+      gy: g.y.round(),
+      gz: g.z.round(),
+      measurementNumber: number,
+      sequenceBit: 0,
+    ),
+  );
+  service.onCalibrationMagPacket(
+    CalibrationMagPacket(
+      mx: m.x.round(),
+      my: m.y.round(),
+      mz: m.z.round(),
+      measurementNumber: number,
+      sequenceBit: 0,
+    ),
+  );
 }
 
 /// Deliver one calibration shot as the device does: G packet, then M packet.
 void _shoot(CalibrationService service, int number) {
-  service.onCalibrationAccelPacket(CalibrationAccelPacket(
-    gx: 100 + number,
-    gy: 200,
-    gz: 24000,
-    measurementNumber: number,
-    sequenceBit: 0,
-  ));
-  service.onCalibrationMagPacket(CalibrationMagPacket(
-    mx: 9000,
-    my: 300 + number,
-    mz: 12000,
-    measurementNumber: number,
-    sequenceBit: 0,
-  ));
+  service.onCalibrationAccelPacket(
+    CalibrationAccelPacket(
+      gx: 100 + number,
+      gy: 200,
+      gz: 24000,
+      measurementNumber: number,
+      sequenceBit: 0,
+    ),
+  );
+  service.onCalibrationMagPacket(
+    CalibrationMagPacket(
+      mx: 9000,
+      my: 300 + number,
+      mz: 12000,
+      measurementNumber: number,
+      sequenceBit: 0,
+    ),
+  );
 }
 
 void main() {
@@ -233,14 +242,17 @@ void main() {
       _Shot? Function(int direction, int roll, _Shot asked)? shot,
     }) async {
       const forward = 30.0;
-      for (int n = service.measurementCount + 1;
-          service.suggestedNext != null;
-          n++) {
+      for (
+        int n = service.measurementCount + 1;
+        service.suggestedNext != null;
+        n++
+      ) {
         final next = service.suggestedNext!;
         final (bearing, inclination) =
             CalibrationPositions.relativeDirections[next.direction];
         final asked = _Shot(bearing, inclination, next.rollIndex * 90.0);
-        final actual = shot?.call(next.direction, next.rollIndex, asked) ?? asked;
+        final actual =
+            shot?.call(next.direction, next.rollIndex, asked) ?? asked;
         _shootAt(
           service,
           n,
@@ -281,10 +293,12 @@ void main() {
       final miss = misses[d];
       if (miss == null || miss.roll != r) return null;
       return switch (miss.side) {
-        MissSide.above =>
-          asked.copyWith(inclination: asked.inclination + degrees),
-        MissSide.below =>
-          asked.copyWith(inclination: asked.inclination - degrees),
+        MissSide.above => asked.copyWith(
+          inclination: asked.inclination + degrees,
+        ),
+        MissSide.below => asked.copyWith(
+          inclination: asked.inclination - degrees,
+        ),
         MissSide.right => asked.copyWith(bearing: asked.bearing + degrees),
         MissSide.left => asked.copyWith(bearing: asked.bearing - degrees),
       };
@@ -301,48 +315,56 @@ void main() {
       // A free direction shot the wrong way does not affect the calibration.
       final (backLeft, upper) = CalibrationPositions.relativeDirections[6];
       final service = await calibrate(
-        shot: (d, r, asked) =>
-            d == 5 ? asked.copyWith(bearing: backLeft, inclination: upper) : null,
+        shot: (d, r, asked) => d == 5
+            ? asked.copyWith(bearing: backLeft, inclination: upper)
+            : null,
       );
 
       expect(service.rmsError, lessThan(limit));
       expect(service.diagnosis.isOk, isTrue);
     });
 
-    test('names the shots that miss their target, and aiming as the cause',
-        () async {
-      final service = await calibrate(shot: missTargets);
+    test(
+      'names the shots that miss their target, and aiming as the cause',
+      () async {
+        final service = await calibrate(shot: missTargets);
 
-      expect(service.rmsError, greaterThanOrEqualTo(limit));
-      final diagnosis = service.diagnosis;
-      expect(diagnosis.problem, CalibrationProblem.aiming);
-      expect(diagnosis.directions.keys, unorderedEquals([0, 1, 2, 3]));
-      for (final MapEntry(key: d, value: issues) in diagnosis.directions.entries) {
-        expect(issues, hasLength(1), reason: 'direction $d: $issues');
-        final issue = issues.single;
-        expect(issue.problem, ShotProblem.offTarget);
-        expect(issue.rollIndex, misses[d]!.roll, reason: 'direction $d');
-        expect(issue.side, misses[d]!.side, reason: 'direction $d');
-        expect(issue.degrees, closeTo(5, 1), reason: 'direction $d');
-      }
-    });
+        expect(service.rmsError, greaterThanOrEqualTo(limit));
+        final diagnosis = service.diagnosis;
+        expect(diagnosis.problem, CalibrationProblem.aiming);
+        expect(diagnosis.directions.keys, unorderedEquals([0, 1, 2, 3]));
+        for (final MapEntry(key: d, value: issues)
+            in diagnosis.directions.entries) {
+          expect(issues, hasLength(1), reason: 'direction $d: $issues');
+          final issue = issues.single;
+          expect(issue.problem, ShotProblem.offTarget);
+          expect(issue.rollIndex, misses[d]!.roll, reason: 'direction $d');
+          expect(issue.side, misses[d]!.side, reason: 'direction $d');
+          expect(issue.degrees, closeTo(5, 1), reason: 'direction $d');
+        }
+      },
+    );
 
-    test('names a direction shot the wrong way once the error is high',
-        () async {
-      final (backLeft, upper) = CalibrationPositions.relativeDirections[6];
-      final service = await calibrate(
-        shot: (d, r, asked) => d == 5
-            ? asked.copyWith(bearing: backLeft, inclination: upper)
-            : missTargets(d, r, asked),
-      );
+    test(
+      'names a direction shot the wrong way once the error is high',
+      () async {
+        final (backLeft, upper) = CalibrationPositions.relativeDirections[6];
+        final service = await calibrate(
+          shot: (d, r, asked) => d == 5
+              ? asked.copyWith(bearing: backLeft, inclination: upper)
+              : missTargets(d, r, asked),
+        );
 
-      final issues = service.diagnosis.directions[5]!;
-      expect(issues, hasLength(4));
-      expect(issues.every((i) => i.problem == ShotProblem.wrongDirection),
-          isTrue);
-      // The two upper corners are acos(1/3) = 70.5° apart.
-      expect(issues.first.degrees, closeTo(70.5, 3));
-    });
+        final issues = service.diagnosis.directions[5]!;
+        expect(issues, hasLength(4));
+        expect(
+          issues.every((i) => i.problem == ShotProblem.wrongDirection),
+          isTrue,
+        );
+        // The two upper corners are acos(1/3) = 70.5° apart.
+        expect(issues.first.degrees, closeTo(70.5, 3));
+      },
+    );
 
     test('names a shot held in the wrong orientation', () async {
       // The second shot of Forward-Right, lower corner is held display left
@@ -396,22 +418,30 @@ void main() {
           shot: (d, r, asked) => missTargets(d, r, asked, degrees: degrees),
         );
         final rmsError = service.rmsError!;
-        expect(service.diagnosis.problem == null, rmsError < limit,
-            reason: 'miss $degrees°, error $rmsError');
-        expect(service.diagnosis.isOk, rmsError < limit,
-            reason: 'miss $degrees°, error $rmsError');
+        expect(
+          service.diagnosis.problem == null,
+          rmsError < limit,
+          reason: 'miss $degrees°, error $rmsError',
+        );
+        expect(
+          service.diagnosis.isOk,
+          rmsError < limit,
+          reason: 'miss $degrees°, error $rmsError',
+        );
       }
     });
 
-    test('retaking the named directions on target clears the report',
-        () async {
+    test('retaking the named directions on target clears the report', () async {
       final service = await calibrate(shot: missTargets);
       expect(service.diagnosis.isOk, isFalse);
 
       for (final direction in [0, 1, 2, 3]) {
         service.retakeDirection(direction);
-        expect(service.diagnosis.isOk, isTrue,
-            reason: 'nothing is reported while slots are open');
+        expect(
+          service.diagnosis.isOk,
+          isTrue,
+          reason: 'nothing is reported while slots are open',
+        );
         await shootOpenSlots(service);
       }
 
@@ -431,8 +461,16 @@ void main() {
 
       expect(service.measurementCount, 8);
       expect(service.filledSlots, {0, 1, 2, 3, 8, 9, 10, 11});
-      expect(service.measurements.map((m) => m.direction),
-          [0, 0, 0, 0, 2, 2, 2, 2]);
+      expect(service.measurements.map((m) => m.direction), [
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        2,
+        2,
+      ]);
       expect(service.suggestedNext?.slotIndex, 4);
     });
 
@@ -448,8 +486,10 @@ void main() {
       }
 
       expect(service.filledSlots, {for (int s = 0; s < 12; s++) s});
-      expect(service.measurements.where((m) => m.direction == 1).map((m) => m.gx),
-          [113, 114, 115, 116]);
+      expect(
+        service.measurements.where((m) => m.direction == 1).map((m) => m.gx),
+        [113, 114, 115, 116],
+      );
       expect(service.suggestedNext?.slotIndex, 12);
     });
 

@@ -98,7 +98,8 @@ class ErrorBreakdown {
   });
 
   @override
-  String toString() => 'gravity length ${gravityLength.toStringAsFixed(3)}, '
+  String toString() =>
+      'gravity length ${gravityLength.toStringAsFixed(3)}, '
       'magnetic length ${magneticLength.toStringAsFixed(3)}, '
       'dip ${dip.toStringAsFixed(3)}, aiming ${aiming.toStringAsFixed(3)}';
 }
@@ -151,8 +152,7 @@ class CalibrationAlgorithm {
   /// Throws [CalibrationException] if there are insufficient measurements.
   Future<CalibrationOutput> compute(
     List<CalibrationMeasurement> measurements,
-  ) async =>
-      computeNow(measurements);
+  ) async => computeNow(measurements);
 
   /// [compute], returning the result directly.
   CalibrationOutput computeNow(List<CalibrationMeasurement> measurements) {
@@ -234,7 +234,8 @@ class CalibrationAlgorithm {
       gravityLength += _square(gr.length - 1);
       magneticLength += _square(mr.length - 1);
 
-      final angular = 2 * gr.length * (1 - math.cos(gr.angleTo(r.gt[i]))) +
+      final angular =
+          2 * gr.length * (1 - math.cos(gr.angleTo(r.gt[i]))) +
           2 * mr.length * (1 - math.cos(mr.angleTo(r.mt[i])));
       final dipPart = math.min(angular, _square(gr.angleTo(mr) - alpha) / 2);
       dip += dipPart;
@@ -480,12 +481,7 @@ class CalibrationAlgorithm {
   /// Turn `ga`/`ma` to the roll angle of `gb`/`mb` (eq. 9, appendix B
   /// `AdaptPhi`). The rotation is around the x axis, so the laser direction
   /// is untouched.
-  (Vector3, Vector3) _adaptPhi(
-    Vector3 ga,
-    Vector3 ma,
-    Vector3 gb,
-    Vector3 mb,
-  ) {
+  (Vector3, Vector3) _adaptPhi(Vector3 ga, Vector3 ma, Vector3 gb, Vector3 mb) {
     final s = ga.y * gb.z - ga.z * gb.y + ma.y * mb.z - ma.z * mb.y;
     final c = ga.y * gb.y + ga.z * gb.z + ma.y * mb.y + ma.z * mb.z;
     final d = math.sqrt(s * s + c * c);
@@ -533,20 +529,21 @@ class CalibrationAlgorithm {
     for (int i = 0; i < r.gr.length; i++) {
       final gr = r.gr[i];
       final mr = r.mr[i];
-      final error =
-          math.sqrt((gr - r.gt[i]).length2 + (mr - r.mt[i]).length2);
+      final error = math.sqrt((gr - r.gt[i]).length2 + (mr - r.mt[i]).length2);
       final (azimuth, inclination, roll) =
           CalibrationCoefficients.anglesFromVectors(gr, mr);
 
-      results.add(CalibrationResult(
-        error: error * CalibrationResult.errorScale,
-        gMagnitude: gr.length,
-        mMagnitude: mr.length,
-        alpha: gr.angleTo(mr) * _radToDeg,
-        azimuth: azimuth,
-        inclination: inclination,
-        roll: roll,
-      ));
+      results.add(
+        CalibrationResult(
+          error: error * CalibrationResult.errorScale,
+          gMagnitude: gr.length,
+          mMagnitude: mr.length,
+          alpha: gr.angleTo(mr) * _radToDeg,
+          azimuth: azimuth,
+          inclination: inclination,
+          roll: roll,
+        ),
+      );
     }
     return results;
   }

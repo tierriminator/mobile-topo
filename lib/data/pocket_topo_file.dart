@@ -59,13 +59,15 @@ class PocketTopoImport {
     }
     return PocketTopoImport(
       trips: added,
-      survey: survey.copyWith(stretches: [
-        for (final s in survey.stretches)
-          switch (replaced[s.tripId]) {
-            final id? => s.copyWith(tripId: id),
-            null => s,
-          },
-      ]),
+      survey: survey.copyWith(
+        stretches: [
+          for (final s in survey.stretches)
+            switch (replaced[s.tripId]) {
+              final id? => s.copyWith(tripId: id),
+              null => s,
+            },
+        ],
+      ),
       outlineSketch: outlineSketch,
       sideViewSketch: sideViewSketch,
       skippedShots: skippedShots,
@@ -77,8 +79,7 @@ class PocketTopoImport {
       a.date.month == b.date.month &&
       a.date.day == b.date.day &&
       a.autoDeclination == b.autoDeclination &&
-      (a.autoDeclination ||
-          (a.declination - b.declination).abs() < 1e-9) &&
+      (a.autoDeclination || (a.declination - b.declination).abs() < 1e-9) &&
       a.comment.trim() == b.comment.trim();
 }
 
@@ -123,8 +124,16 @@ class _Shot {
   final String? tripId;
   final String? comment;
 
-  const _Shot(this.from, this.to, this.distance, this.azimuth,
-      this.inclination, this.flipped, this.tripId, this.comment);
+  const _Shot(
+    this.from,
+    this.to,
+    this.distance,
+    this.azimuth,
+    this.inclination,
+    this.flipped,
+    this.tripId,
+    this.comment,
+  );
 }
 
 class _TopReader {
@@ -133,7 +142,7 @@ class _TopReader {
   int _offset = 0;
 
   _TopReader(Uint8List bytes, this._newId)
-      : _data = ByteData.sublistView(bytes);
+    : _data = ByteData.sublistView(bytes);
 
   /// Station ID of shots without a station
   static const int _undefinedId = 0x80000000;
@@ -163,8 +172,9 @@ class _TopReader {
 
     final trips = [for (var i = _int32(); i > 0; i--) _trip()];
     final shots = [for (var i = _int32(); i > 0; i--) _shot(trips)];
-    final references =
-        [for (var i = _int32(); i > 0; i--) _reference()].nonNulls.toList();
+    final references = [for (var i = _int32(); i > 0; i--) _reference()]
+        .nonNulls
+        .toList();
     _mapping(); // Overview scroll position and scale
     final outline = _drawing();
     final sideView = _drawing();
@@ -212,7 +222,7 @@ class _TopReader {
   /// UTF-8 bytes
   String _string() {
     var length = 0;
-    for (var shift = 0;; shift += 7) {
+    for (var shift = 0; ; shift += 7) {
       final b = _byte();
       length |= (b & 0x7F) << shift;
       if (b & 0x80 == 0) break;
@@ -221,8 +231,9 @@ class _TopReader {
       throw RangeError('String exceeds the file');
     }
     final text = utf8.decode(
-        Uint8List.sublistView(_data, _offset, _offset + length),
-        allowMalformed: true);
+      Uint8List.sublistView(_data, _offset, _offset + length),
+      allowMalformed: true,
+    );
     _offset += length;
     return text;
   }
@@ -245,10 +256,19 @@ class _TopReader {
     // Ticks of 1 January 1970
     const epochTicks = 621355968000000000;
     final utc = DateTime.fromMicrosecondsSinceEpoch(
-        (_int64() - epochTicks) ~/ 10,
-        isUtc: true);
-    return DateTime(utc.year, utc.month, utc.day, utc.hour, utc.minute,
-        utc.second, utc.millisecond, utc.microsecond);
+      (_int64() - epochTicks) ~/ 10,
+      isUtc: true,
+    );
+    return DateTime(
+      utc.year,
+      utc.month,
+      utc.day,
+      utc.hour,
+      utc.minute,
+      utc.second,
+      utc.millisecond,
+      utc.microsecond,
+    );
   }
 
   /// Declination of trips set to automatic declination
@@ -298,8 +318,13 @@ class _TopReader {
     final altitude = _int32() / 1000;
     final comment = _string().trim();
     if (station == null) return null;
-    return ReferencePoint(station, east, north, altitude,
-        comment: comment.isEmpty ? null : comment);
+    return ReferencePoint(
+      station,
+      east,
+      north,
+      altitude,
+      comment: comment.isEmpty ? null : comment,
+    );
   }
 
   /// A scroll position and scale, which the app does not keep
@@ -338,13 +363,15 @@ class _TopReader {
           final station = _station();
           final direction = _int32();
           if (station != null) {
-            crossSections.add(CrossSection(
-              station: station,
-              position: position,
-              kind: direction == -1
-                  ? CrossSectionKind.horizontal
-                  : CrossSectionKind.vertical,
-            ));
+            crossSections.add(
+              CrossSection(
+                station: station,
+                position: position,
+                kind: direction == -1
+                    ? CrossSectionKind.horizontal
+                    : CrossSectionKind.vertical,
+              ),
+            );
           }
         default:
           throw FormatException('Unknown PocketTopo drawing element: $element');
@@ -377,14 +404,30 @@ class _TopReader {
       }
 
       if (from != null) {
-        stretches.add(MeasuredDistance(
-            from, null, shot.distance, shot.azimuth, shot.inclination,
-            tripId: shot.tripId, comment: shot.comment));
+        stretches.add(
+          MeasuredDistance(
+            from,
+            null,
+            shot.distance,
+            shot.azimuth,
+            shot.inclination,
+            tripId: shot.tripId,
+            comment: shot.comment,
+          ),
+        );
       } else if (to != null) {
         // Measured towards the station: the same splay, seen from it
-        stretches.add(MeasuredDistance(to, null, shot.distance,
-            (shot.azimuth + 180) % 360, -shot.inclination,
-            tripId: shot.tripId, comment: shot.comment));
+        stretches.add(
+          MeasuredDistance(
+            to,
+            null,
+            shot.distance,
+            (shot.azimuth + 180) % 360,
+            -shot.inclination,
+            tripId: shot.tripId,
+            comment: shot.comment,
+          ),
+        );
       } else {
         skipped++;
       }
@@ -407,9 +450,16 @@ class _TopReader {
     }
     final first = shots.first;
     if (shots.length == 1) {
-      return MeasuredDistance(first.from!, first.to, first.distance,
-          first.azimuth, first.inclination,
-          tripId: first.tripId, comment: first.comment, flipped: first.flipped);
+      return MeasuredDistance(
+        first.from!,
+        first.to,
+        first.distance,
+        first.azimuth,
+        first.inclination,
+        tripId: first.tripId,
+        comment: first.comment,
+        flipped: first.flipped,
+      );
     }
     final length = math.sqrt(east * east + north * north + up * up);
     var azimuth = math.atan2(east, north) * 180 / math.pi;
@@ -448,9 +498,7 @@ class _TopWriter {
       for (final trip in cave.trips)
         if (survey.stretches.any((s) => s.tripId == trip.id)) trip,
     ];
-    final tripIndex = {
-      for (var i = 0; i < trips.length; i++) trips[i].id: i,
-    };
+    final tripIndex = {for (var i = 0; i < trips.length; i++) trips[i].id: i};
 
     _out.add(const [0x54, 0x6F, 0x70, 3]); // "Top", version 3
 
@@ -463,7 +511,8 @@ class _TopWriter {
     }
 
     // In metres, as positions are computed from them
-    final references = cave.corrected(survey.copyWith(stretches: const []))
+    final references = cave
+        .corrected(survey.copyWith(stretches: const []))
         .referencePoints;
     _int32(references.length);
     references.forEach(_reference);
@@ -481,10 +530,16 @@ class _TopWriter {
     if (origin != null && !stations.outline.containsKey(origin)) {
       stations = SketchStations.of(cave.corrected(survey));
     }
-    _drawing([for (final s in sections) stations.outlineInWorld(s)],
-        stations.outline[origin] ?? Offset.zero, caveSurvey);
-    _drawing([for (final s in sections) stations.sideViewInWorld(s)],
-        stations.sideView[origin] ?? Offset.zero, caveSurvey);
+    _drawing(
+      [for (final s in sections) stations.outlineInWorld(s)],
+      stations.outline[origin] ?? Offset.zero,
+      caveSurvey,
+    );
+    _drawing(
+      [for (final s in sections) stations.sideViewInWorld(s)],
+      stations.sideView[origin] ?? Offset.zero,
+      caveSurvey,
+    );
 
     return _out.toBytes();
   }
@@ -492,19 +547,24 @@ class _TopWriter {
   void _byte(int value) => _out.addByte(value);
 
   void _int16(int value) => _out.add(
-      (ByteData(2)..setInt16(0, value, Endian.little)).buffer.asUint8List());
+    (ByteData(2)..setInt16(0, value, Endian.little)).buffer.asUint8List(),
+  );
 
   void _uint16(int value) => _out.add(
-      (ByteData(2)..setUint16(0, value, Endian.little)).buffer.asUint8List());
+    (ByteData(2)..setUint16(0, value, Endian.little)).buffer.asUint8List(),
+  );
 
   void _int32(int value) => _out.add(
-      (ByteData(4)..setInt32(0, value, Endian.little)).buffer.asUint8List());
+    (ByteData(4)..setInt32(0, value, Endian.little)).buffer.asUint8List(),
+  );
 
   void _uint32(int value) => _out.add(
-      (ByteData(4)..setUint32(0, value, Endian.little)).buffer.asUint8List());
+    (ByteData(4)..setUint32(0, value, Endian.little)).buffer.asUint8List(),
+  );
 
   void _int64(int value) => _out.add(
-      (ByteData(8)..setInt64(0, value, Endian.little)).buffer.asUint8List());
+    (ByteData(8)..setInt64(0, value, Endian.little)).buffer.asUint8List(),
+  );
 
   /// A .NET string: its length in 7 bit groups, low group first, then the
   /// UTF-8 bytes
@@ -547,16 +607,33 @@ class _TopWriter {
   /// A time as .NET ticks of its wall clock time, as PocketTopo stores it
   void _time(DateTime time) {
     const epochTicks = 621355968000000000;
-    final utc = DateTime.utc(time.year, time.month, time.day, time.hour,
-        time.minute, time.second, time.millisecond, time.microsecond);
+    final utc = DateTime.utc(
+      time.year,
+      time.month,
+      time.day,
+      time.hour,
+      time.minute,
+      time.second,
+      time.millisecond,
+      time.microsecond,
+    );
     _int64(utc.microsecondsSinceEpoch * 10 + epochTicks);
   }
 
   /// A trip on its date at the time of day it was created
   void _trip(Trip trip) {
     final created = trip.createdAt;
-    _time(DateTime(trip.date.year, trip.date.month, trip.date.day,
-        created.hour, created.minute, created.second, created.millisecond));
+    _time(
+      DateTime(
+        trip.date.year,
+        trip.date.month,
+        trip.date.day,
+        created.hour,
+        created.minute,
+        created.second,
+        created.millisecond,
+      ),
+    );
     _string(trip.comment);
     if (trip.autoDeclination) {
       _int16(_TopReader._autoDeclination);

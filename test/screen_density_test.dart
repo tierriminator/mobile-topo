@@ -20,18 +20,26 @@ void main() {
     expect((await ScreenDensity.load()).logicalPixelsPerMm, 6.25);
   });
 
-  test('falls back to a nominal density if the screen size is unknown',
-      () async {
-    messenger.setMockMethodCallHandler(channel, (call) async => null);
+  test(
+    'falls back to a nominal density if the screen size is unknown',
+    () async {
+      messenger.setMockMethodCallHandler(channel, (call) async => null);
 
-    // The tests run on a desktop host: 96 logical pixels per inch
-    expect((await ScreenDensity.load()).logicalPixelsPerMm,
-        closeTo(96 / 25.4, 1e-9));
-  });
+      // The tests run on a desktop host: 96 logical pixels per inch
+      expect(
+        (await ScreenDensity.load()).logicalPixelsPerMm,
+        closeTo(96 / 25.4, 1e-9),
+      );
+    },
+  );
 
-  test('falls back to a nominal density without a native measurement',
-      () async {
-    expect((await ScreenDensity.load()).logicalPixelsPerMm,
-        closeTo(96 / 25.4, 1e-9));
-  });
+  test(
+    'falls back to a nominal density without a native measurement',
+    () async {
+      expect(
+        (await ScreenDensity.load()).logicalPixelsPerMm,
+        closeTo(96 / 25.4, 1e-9),
+      );
+    },
+  );
 }

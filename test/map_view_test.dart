@@ -14,13 +14,16 @@ import 'package:mobile_topo/views/map_view.dart';
 
 /// The map's canvas, which fills the space between the bars
 final _canvas = find.byWidgetPredicate(
-    (widget) => widget is CustomPaint && widget.size == Size.infinite);
+  (widget) => widget is CustomPaint && widget.size == Size.infinite,
+);
 
 /// Shows the map of a cave whose selected section has a single shot from
 /// 1.0 to 1.1, 5 m east, followed by [otherSections]
-Future<void> _pumpMapView(WidgetTester tester,
-    {ViewNavigation? navigation,
-    List<Section> otherSections = const []}) async {
+Future<void> _pumpMapView(
+  WidgetTester tester, {
+  ViewNavigation? navigation,
+  List<Section> otherSections = const [],
+}) async {
   final now = DateTime(2026);
   final section = Section(
     id: 'section',
@@ -44,7 +47,8 @@ Future<void> _pumpMapView(WidgetTester tester,
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-            create: (_) => SelectionState()..selectSection(cave, section)),
+          create: (_) => SelectionState()..selectSection(cave, section),
+        ),
         ChangeNotifierProvider.value(value: navigation ?? ViewNavigation()),
         ChangeNotifierProvider(create: (_) => SettingsController()),
         // A typical phone: 160 dp per inch
@@ -67,10 +71,9 @@ void main() {
     // limit of 200 px/m
     final center = tester.getCenter(_canvas);
     for (var i = 0; i < 80; i++) {
-      await tester.sendEventToBinding(PointerScrollEvent(
-        position: center,
-        scrollDelta: const Offset(0, -10),
-      ));
+      await tester.sendEventToBinding(
+        PointerScrollEvent(position: center, scrollDelta: const Offset(0, -10)),
+      );
     }
     await tester.pump();
 
@@ -92,8 +95,9 @@ void main() {
     expect(find.textContaining('1:630'), findsOneWidget);
   });
 
-  testWidgets('zooming with a button while panning keeps the zoom',
-      (tester) async {
+  testWidgets('zooming with a button while panning keeps the zoom', (
+    tester,
+  ) async {
     await _pumpMapView(tester);
 
     final pan = await tester.startGesture(tester.getCenter(_canvas));
@@ -109,8 +113,9 @@ void main() {
     expect(find.textContaining('1:158'), findsOneWidget);
   });
 
-  testWidgets('a station shown from another view is centred and selected',
-      (tester) async {
+  testWidgets('a station shown from another view is centred and selected', (
+    tester,
+  ) async {
     final navigation = ViewNavigation();
     await _pumpMapView(tester, navigation: navigation);
 
@@ -126,8 +131,9 @@ void main() {
     expect(find.text('Station 1.1: E 5.0m, N 0.0m, Alt 0.0m'), findsOneWidget);
   });
 
-  testWidgets('the station menu shows the station in other views',
-      (tester) async {
+  testWidgets('the station menu shows the station in other views', (
+    tester,
+  ) async {
     final navigation = ViewNavigation();
     await _pumpMapView(tester, navigation: navigation);
     // Centred between the stations at 0 m and 5 m east, at 20 px per metre
@@ -135,16 +141,20 @@ void main() {
 
     await tester.longPressAt(center + const Offset(50, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(
-        PopupMenuItem<NavigationTarget>, 'View in Side View'));
+    await tester.tap(
+      find.widgetWithText(PopupMenuItem<NavigationTarget>, 'View in Side View'),
+    );
     await tester.pumpAndSettle();
 
-    expect(navigation.take({NavigationTarget.sideView})?.station,
-        const Point(1, 1));
+    expect(
+      navigation.take({NavigationTarget.sideView})?.station,
+      const Point(1, 1),
+    );
   });
 
-  testWidgets('stations of other sections cannot be shown in the sketch',
-      (tester) async {
+  testWidgets('stations of other sections cannot be shown in the sketch', (
+    tester,
+  ) async {
     final now = DateTime(2026);
     final continuation = Section(
       id: 'continuation',
@@ -164,7 +174,8 @@ void main() {
     await tester.pumpAndSettle();
 
     PopupMenuItem<NavigationTarget> item(String label) => tester.widget(
-        find.widgetWithText(PopupMenuItem<NavigationTarget>, label));
+      find.widgetWithText(PopupMenuItem<NavigationTarget>, label),
+    );
     expect(item('View in Data').enabled, isTrue);
     expect(item('View in Outline').enabled, isFalse);
     expect(item('View in Side View').enabled, isFalse);

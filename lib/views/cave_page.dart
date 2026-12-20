@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../controllers/settings_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../models/cave.dart';
@@ -95,7 +96,9 @@ class _CavePageState extends State<CavePage> {
     _settings = context.read<SettingsController>().settings;
     _nameController = TextEditingController(text: widget.cave.name);
     _nameController.selection = TextSelection(
-        baseOffset: 0, extentOffset: widget.cave.name.length);
+      baseOffset: 0,
+      extentOffset: widget.cave.name.length,
+    );
     _coordinateSystem = widget.cave.coordinateSystem;
   }
 
@@ -198,13 +201,13 @@ class _CavePageState extends State<CavePage> {
 
   /// Choice of the coordinate system; UTM starts in the cave's zone
   List<Widget> _coordinateSystemChoice(Cave cave) => [
-        CoordinateSystemField(
-          value: _coordinateSystem,
-          utmStart: Utm.containing(cave.declinationPosition),
-          onChanged: (system) => setState(() => _coordinateSystem = system),
-        ),
-        const SizedBox(height: 8),
-      ];
+    CoordinateSystemField(
+      value: _coordinateSystem,
+      utmStart: Utm.containing(cave.declinationPosition),
+      onChanged: (system) => setState(() => _coordinateSystem = system),
+    ),
+    const SizedBox(height: 8),
+  ];
 
   /// A row with [label] and a coordinate in metres
   Widget _metres(String label, num metres) {
@@ -223,10 +226,7 @@ class _CavePageState extends State<CavePage> {
   /// degrees
   List<Widget> _eastNorth(AppLocalizations l10n, num east, num north) {
     if (_coordinateSystem.isMetric) {
-      return [
-        _metres(l10n.columnEast, east),
-        _metres(l10n.columnNorth, north),
-      ];
+      return [_metres(l10n.columnEast, east), _metres(l10n.columnNorth, north)];
     }
     return [
       _degrees(l10n.caveLongitude, east),
@@ -244,9 +244,11 @@ class _CavePageState extends State<CavePage> {
     final heading = ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.place),
-      title: Text(usable
-          ? l10n.caveCoordinates(ref.id.toString())
-          : l10n.caveDefaultCoordinates),
+      title: Text(
+        usable
+            ? l10n.caveCoordinates(ref.id.toString())
+            : l10n.caveDefaultCoordinates,
+      ),
     );
     if (usable) {
       return [
@@ -261,11 +263,15 @@ class _CavePageState extends State<CavePage> {
       ..._eastNorth(l10n, hoelloch.east, hoelloch.north),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: Icon(Icons.warning_amber,
-            color: Theme.of(context).colorScheme.error),
-        title: Text(ref == null
-            ? l10n.caveNoReferencePoint
-            : l10n.caveNotInCoordinateSystem(ref.id.toString())),
+        leading: Icon(
+          Icons.warning_amber,
+          color: Theme.of(context).colorScheme.error,
+        ),
+        title: Text(
+          ref == null
+              ? l10n.caveNoReferencePoint
+              : l10n.caveNotInCoordinateSystem(ref.id.toString()),
+        ),
         trailing: widget.onShowReferencePoints == null
             ? null
             : TextButton(

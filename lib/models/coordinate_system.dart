@@ -37,8 +37,9 @@ sealed class CoordinateSystem {
   double trueNorthAzimuth(GeoPosition position) {
     const step = 1e-4;
     final from = fromGeo(position);
-    final to =
-        fromGeo(GeoPosition(position.latitude + step, position.longitude));
+    final to = fromGeo(
+      GeoPosition(position.latitude + step, position.longitude),
+    );
     return math.atan2(to.east - from.east, to.north - from.north) *
         180 /
         math.pi;
@@ -70,8 +71,10 @@ proj4.Projection _projection(String definition) =>
 /// [east] and [north] of [definition]'s projection on WGS84, or null if the
 /// result is no valid position
 GeoPosition? _inverse(String definition, num east, num north) {
-  final point = _projection(definition).transform(proj4.Projection.WGS84,
-      proj4.Point(x: east.toDouble(), y: north.toDouble()));
+  final point = _projection(definition).transform(
+    proj4.Projection.WGS84,
+    proj4.Point(x: east.toDouble(), y: north.toDouble()),
+  );
   final position = GeoPosition(point.y, point.x);
   return position.latitude.isFinite &&
           position.longitude.isFinite &&
@@ -82,9 +85,13 @@ GeoPosition? _inverse(String definition, num east, num north) {
 
 /// [position] projected by [definition]
 ({double east, double north}) _forward(
-    String definition, GeoPosition position) {
-  final point = proj4.Projection.WGS84.transform(_projection(definition),
-      proj4.Point(x: position.longitude, y: position.latitude));
+  String definition,
+  GeoPosition position,
+) {
+  final point = proj4.Projection.WGS84.transform(
+    _projection(definition),
+    proj4.Point(x: position.longitude, y: position.latitude),
+  );
   return (east: point.x, north: point.y);
 }
 
@@ -94,11 +101,13 @@ class SwissGrid extends CoordinateSystem {
   const SwissGrid();
 
   /// The EPSG definitions, as PROJ has them
-  static const _lv95 = '+proj=somerc +lat_0=46.9524055555556 '
+  static const _lv95 =
+      '+proj=somerc +lat_0=46.9524055555556 '
       '+lon_0=7.43958333333333 +k_0=1 +x_0=2600000 +y_0=1200000 '
       '+ellps=bessel +towgs84=674.374,15.056,405.346,0,0,0,0 +units=m '
       '+no_defs';
-  static const _lv03 = '+proj=somerc +lat_0=46.9524055555556 '
+  static const _lv03 =
+      '+proj=somerc +lat_0=46.9524055555556 '
       '+lon_0=7.43958333333333 +k_0=1 +x_0=600000 +y_0=200000 '
       '+ellps=bessel +towgs84=674.374,15.056,405.346,0,0,0,0 +units=m '
       '+no_defs';
@@ -107,12 +116,18 @@ class SwissGrid extends CoordinateSystem {
   /// are, do not fit
   @override
   GeoPosition? toGeo(num east, num north) => switch ((east, north)) {
-        (>= 2480000 && <= 2840000, >= 1070000 && <= 1300000) =>
-          _inverse(_lv95, east, north),
-        (>= 480000 && <= 840000, >= 70000 && <= 300000) =>
-          _inverse(_lv03, east, north),
-        _ => null,
-      };
+    (>= 2480000 && <= 2840000, >= 1070000 && <= 1300000) => _inverse(
+      _lv95,
+      east,
+      north,
+    ),
+    (>= 480000 && <= 840000, >= 70000 && <= 300000) => _inverse(
+      _lv03,
+      east,
+      north,
+    ),
+    _ => null,
+  };
 
   /// LV95 coordinates
   @override
@@ -140,9 +155,9 @@ class Utm extends CoordinateSystem {
 
   /// The zone [position] lies in
   factory Utm.containing(GeoPosition position) => Utm(
-        ((position.longitude + 180) / 6).floor().clamp(0, 59) + 1,
-        south: position.latitude < 0,
-      );
+    ((position.longitude + 180) / 6).floor().clamp(0, 59) + 1,
+    south: position.latitude < 0,
+  );
 
   /// The definition of EPSG:326xx or EPSG:327xx
   String get _definition =>

@@ -73,8 +73,14 @@ void main() {
 
       test('detects shots within angular threshold (< 1.7 degrees)', () {
         final m1 = createMeasurement(azimuth: 45.0, inclination: 5.0);
-        final m2 = createMeasurement(azimuth: 45.5, inclination: 5.0); // 0.5° diff
-        final m3 = createMeasurement(azimuth: 46.0, inclination: 5.0); // 1° diff from m1
+        final m2 = createMeasurement(
+          azimuth: 45.5,
+          inclination: 5.0,
+        ); // 0.5° diff
+        final m3 = createMeasurement(
+          azimuth: 46.0,
+          inclination: 5.0,
+        ); // 1° diff from m1
 
         detector.addMeasurement(m1);
         detector.addMeasurement(m2);
@@ -267,34 +273,40 @@ void main() {
       expect(up, closeTo(0.0, 0.001));
     });
 
-    test('directionVector computes correct components for vertical up shot', () {
-      // Vertical shot pointing up (inclination 90)
-      final m = RawMeasurement(
-        distance: 10.0,
-        azimuth: 0.0,
-        inclination: 90.0,
-        timestamp: DateTime.now(),
-      );
+    test(
+      'directionVector computes correct components for vertical up shot',
+      () {
+        // Vertical shot pointing up (inclination 90)
+        final m = RawMeasurement(
+          distance: 10.0,
+          azimuth: 0.0,
+          inclination: 90.0,
+          timestamp: DateTime.now(),
+        );
 
-      final (east, north, up) = m.directionVector;
-      expect(east, closeTo(0.0, 0.001));
-      expect(north, closeTo(0.0, 0.001));
-      expect(up, closeTo(1.0, 0.001));
-    });
+        final (east, north, up) = m.directionVector;
+        expect(east, closeTo(0.0, 0.001));
+        expect(north, closeTo(0.0, 0.001));
+        expect(up, closeTo(1.0, 0.001));
+      },
+    );
 
-    test('directionVector computes correct components for vertical down shot', () {
-      // Vertical shot pointing down (inclination -90)
-      final m = RawMeasurement(
-        distance: 10.0,
-        azimuth: 0.0,
-        inclination: -90.0,
-        timestamp: DateTime.now(),
-      );
+    test(
+      'directionVector computes correct components for vertical down shot',
+      () {
+        // Vertical shot pointing down (inclination -90)
+        final m = RawMeasurement(
+          distance: 10.0,
+          azimuth: 0.0,
+          inclination: -90.0,
+          timestamp: DateTime.now(),
+        );
 
-      final (east, north, up) = m.directionVector;
-      expect(east, closeTo(0.0, 0.001));
-      expect(north, closeTo(0.0, 0.001));
-      expect(up, closeTo(-1.0, 0.001));
-    });
+        final (east, north, up) = m.directionVector;
+        expect(east, closeTo(0.0, 0.001));
+        expect(north, closeTo(0.0, 0.001));
+        expect(up, closeTo(-1.0, 0.001));
+      },
+    );
   });
 }

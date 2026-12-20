@@ -6,13 +6,13 @@ void main() {
   final day = DateTime.utc(2026, 3, 1);
 
   SectionFile file({int? firstSeries}) => SectionFile(
-        id: 's',
-        name: 'Section',
-        createdAt: day,
-        modifiedAt: day,
-        survey: const Survey(stretches: [], referencePoints: []),
-        firstSeries: firstSeries,
-      );
+    id: 's',
+    name: 'Section',
+    createdAt: day,
+    modifiedAt: day,
+    survey: const Survey(stretches: [], referencePoints: []),
+    firstSeries: firstSeries,
+  );
 
   test('keeps the first series', () {
     final json = file(firstSeries: 100).toJson();

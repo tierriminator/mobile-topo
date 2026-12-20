@@ -10,14 +10,18 @@ void main() {
       final (:east, :north) = zone31.fromGeo(const GeoPosition(0, 3));
       expect(east, closeTo(500000, 1e-6));
       expect(north, closeTo(0, 1e-6));
-      expect(const Utm(31, south: true).fromGeo(const GeoPosition(0, 3)).north,
-          closeTo(10000000, 1e-6));
+      expect(
+        const Utm(31, south: true).fromGeo(const GeoPosition(0, 3)).north,
+        closeTo(10000000, 1e-6),
+      );
     });
 
     test('scales the meridian arc on the central meridian', () {
       // The WGS84 meridian arc from the equator to 45° is 4'984'944.4 m
-      expect(zone31.fromGeo(const GeoPosition(45, 3)).north,
-          closeTo(0.9996 * 4984944.4, 1));
+      expect(
+        zone31.fromGeo(const GeoPosition(45, 3)).north,
+        closeTo(0.9996 * 4984944.4, 1),
+      );
     });
 
     test('converts back and forth within a zone', () {
@@ -50,8 +54,10 @@ void main() {
 
     test('finds the zone of a position', () {
       expect(Utm.containing(GeoPosition.hoelloch), const Utm(32));
-      expect(Utm.containing(const GeoPosition(-33.9, 18.4)),
-          const Utm(34, south: true));
+      expect(
+        Utm.containing(const GeoPosition(-33.9, 18.4)),
+        const Utm(34, south: true),
+      );
       expect(Utm.containing(const GeoPosition(10, 180)).zone, 60);
     });
   });
@@ -59,28 +65,35 @@ void main() {
   group('trueNorthAzimuth', () {
     // Close to the meridian convergence of the sphere, -Δλ·sin φ
     test('is zero on the central meridian', () {
-      expect(const Utm(32).trueNorthAzimuth(const GeoPosition(47, 9)),
-          closeTo(0, 1e-6));
+      expect(
+        const Utm(32).trueNorthAzimuth(const GeoPosition(47, 9)),
+        closeTo(0, 1e-6),
+      );
     });
 
     test('turns towards the central meridian away from it', () {
       // West of the meridian at 9°E, true north lies east of grid north
-      expect(const Utm(32).trueNorthAzimuth(GeoPosition.hoelloch),
-          closeTo(0.155, 0.005));
       expect(
-          const Utm(32).trueNorthAzimuth(const GeoPosition(47, 11)),
-          closeTo(-2 * 0.7314, 0.01));
+        const Utm(32).trueNorthAzimuth(GeoPosition.hoelloch),
+        closeTo(0.155, 0.005),
+      );
+      expect(
+        const Utm(32).trueNorthAzimuth(const GeoPosition(47, 11)),
+        closeTo(-2 * 0.7314, 0.01),
+      );
       // South of the equator, it turns the other way
       expect(
-          const Utm(33, south: true)
-              .trueNorthAzimuth(const GeoPosition(-25, 17)),
-          closeTo(2 * 0.4226, 0.01));
+        const Utm(33, south: true).trueNorthAzimuth(const GeoPosition(-25, 17)),
+        closeTo(2 * 0.4226, 0.01),
+      );
     });
 
     test('is about a degree at the Hölloch in the Swiss grid', () {
       // The Swiss grid is centred on Bern, 1.35° west of the Hölloch
-      expect(CoordinateSystem.swiss.trueNorthAzimuth(GeoPosition.hoelloch),
-          closeTo(-0.99, 0.03));
+      expect(
+        CoordinateSystem.swiss.trueNorthAzimuth(GeoPosition.hoelloch),
+        closeTo(-0.99, 0.03),
+      );
     });
   });
 
@@ -102,8 +115,9 @@ void main() {
     });
 
     test('converts to LV95', () {
-      final (:east, :north) =
-          swiss.fromGeo(const GeoPosition(46.95108, 7.43864));
+      final (:east, :north) = swiss.fromGeo(
+        const GeoPosition(46.95108, 7.43864),
+      );
       expect(east, closeTo(2600000, 2));
       expect(north, closeTo(1200000, 2));
     });
@@ -126,11 +140,15 @@ void main() {
   });
 
   test('Wgs84 takes longitude as East and latitude as North', () {
-    expect(CoordinateSystem.wgs84.toGeo(8.79, 46.98),
-        const GeoPosition(46.98, 8.79));
+    expect(
+      CoordinateSystem.wgs84.toGeo(8.79, 46.98),
+      const GeoPosition(46.98, 8.79),
+    );
     expect(CoordinateSystem.wgs84.toGeo(8.79, 95), isNull);
-    expect(CoordinateSystem.wgs84.fromGeo(const GeoPosition(46.98, 8.79)),
-        (east: 8.79, north: 46.98));
+    expect(CoordinateSystem.wgs84.fromGeo(const GeoPosition(46.98, 8.79)), (
+      east: 8.79,
+      north: 46.98,
+    ));
   });
 
   test('survives storing by name', () {

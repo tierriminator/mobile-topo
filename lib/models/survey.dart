@@ -30,14 +30,12 @@ class Point implements Comparable<Point> {
   String toString() => '$corridorId.$pointId';
 
   Map<String, dynamic> toJson() => {
-        'corridorId': corridorId,
-        'pointId': pointId,
-      };
+    'corridorId': corridorId,
+    'pointId': pointId,
+  };
 
-  factory Point.fromJson(Map<String, dynamic> json) => Point(
-        json['corridorId'] as num,
-        json['pointId'] as num,
-      );
+  factory Point.fromJson(Map<String, dynamic> json) =>
+      Point(json['corridorId'] as num, json['pointId'] as num);
 }
 
 class MeasuredDistance {
@@ -55,8 +53,15 @@ class MeasuredDistance {
   final bool flipped;
 
   const MeasuredDistance(
-      this.from, this.to, this.distance, this.azimut, this.inclination,
-      {this.tripId, this.comment, this.flipped = false});
+    this.from,
+    this.to,
+    this.distance,
+    this.azimut,
+    this.inclination, {
+    this.tripId,
+    this.comment,
+    this.flipped = false,
+  });
 
   /// A copy with the given values replaced. [to] and [comment] cannot be
   /// cleared this way; use [withComment] for the comment.
@@ -84,15 +89,15 @@ class MeasuredDistance {
 
   /// A copy with the comment replaced; null or empty removes it
   MeasuredDistance withComment(String? comment) => MeasuredDistance(
-        from,
-        to,
-        distance,
-        azimut,
-        inclination,
-        tripId: tripId,
-        comment: _normalizeComment(comment),
-        flipped: flipped,
-      );
+    from,
+    to,
+    distance,
+    azimut,
+    inclination,
+    tripId: tripId,
+    comment: _normalizeComment(comment),
+    flipped: flipped,
+  );
 
   /// The station this row stands for: the station a survey shot leads to,
   /// or the station of a cross section. A shot whose From station is numbered
@@ -123,22 +128,19 @@ class MeasuredDistance {
   MeasuredDistance toSurveyShot({bool backward = false}) {
     if (to != null) return this;
     final next = from.next;
-    return copyWith(
-      from: backward ? next : from,
-      to: backward ? from : next,
-    );
+    return copyWith(from: backward ? next : from, to: backward ? from : next);
   }
 
   Map<String, dynamic> toJson() => {
-        'from': from.toJson(),
-        if (to != null) 'to': to!.toJson(),
-        'distance': distance,
-        'azimut': azimut,
-        'inclination': inclination,
-        if (tripId != null) 'tripId': tripId,
-        if (comment != null) 'comment': comment,
-        if (flipped) 'flipped': true,
-      };
+    'from': from.toJson(),
+    if (to != null) 'to': to!.toJson(),
+    'distance': distance,
+    'azimut': azimut,
+    'inclination': inclination,
+    if (tripId != null) 'tripId': tripId,
+    if (comment != null) 'comment': comment,
+    if (flipped) 'flipped': true,
+  };
 
   factory MeasuredDistance.fromJson(Map<String, dynamic> json) =>
       MeasuredDistance(
@@ -171,8 +173,14 @@ class ReferencePoint {
   /// come from
   final String? comment;
 
-  const ReferencePoint(this.id, this.east, this.north, this.altitude,
-      {this.coordinateSystem, this.comment});
+  const ReferencePoint(
+    this.id,
+    this.east,
+    this.north,
+    this.altitude, {
+    this.coordinateSystem,
+    this.comment,
+  });
 
   /// A copy with the given values replaced. [comment] cannot be cleared this
   /// way; use [withComment] for it.
@@ -196,35 +204,35 @@ class ReferencePoint {
 
   /// A copy with the comment replaced; null or empty removes it
   ReferencePoint withComment(String? comment) => ReferencePoint(
-        id,
-        east,
-        north,
-        altitude,
-        coordinateSystem: coordinateSystem,
-        comment: _normalizeComment(comment),
-      );
+    id,
+    east,
+    north,
+    altitude,
+    coordinateSystem: coordinateSystem,
+    comment: _normalizeComment(comment),
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id.toJson(),
-        'east': east,
-        'north': north,
-        'altitude': altitude,
-        if (coordinateSystem != null)
-          'coordinateSystem': coordinateSystem!.toJson(),
-        if (comment != null) 'comment': comment,
-      };
+    'id': id.toJson(),
+    'east': east,
+    'north': north,
+    'altitude': altitude,
+    if (coordinateSystem != null)
+      'coordinateSystem': coordinateSystem!.toJson(),
+    if (comment != null) 'comment': comment,
+  };
 
   factory ReferencePoint.fromJson(Map<String, dynamic> json) => ReferencePoint(
-        Point.fromJson(json['id'] as Map<String, dynamic>),
-        json['east'] as num,
-        json['north'] as num,
-        json['altitude'] as num,
-        coordinateSystem: switch (json['coordinateSystem']) {
-          final String system => CoordinateSystem.fromJson(system),
-          _ => null,
-        },
-        comment: json['comment'] as String?,
-      );
+    Point.fromJson(json['id'] as Map<String, dynamic>),
+    json['east'] as num,
+    json['north'] as num,
+    json['altitude'] as num,
+    coordinateSystem: switch (json['coordinateSystem']) {
+      final String system => CoordinateSystem.fromJson(system),
+      _ => null,
+    },
+    comment: json['comment'] as String?,
+  );
 }
 
 /// A comment as stored: surrounding whitespace removed, null when empty
@@ -245,24 +253,21 @@ class Survey {
   final List<MeasuredDistance> stretches;
   final List<ReferencePoint> referencePoints;
 
-  const Survey({
-    required this.stretches,
-    required this.referencePoints,
-  });
+  const Survey({required this.stretches, required this.referencePoints});
 
   Map<String, dynamic> toJson() => {
-        'stretches': stretches.map((s) => s.toJson()).toList(),
-        'referencePoints': referencePoints.map((r) => r.toJson()).toList(),
-      };
+    'stretches': stretches.map((s) => s.toJson()).toList(),
+    'referencePoints': referencePoints.map((r) => r.toJson()).toList(),
+  };
 
   factory Survey.fromJson(Map<String, dynamic> json) => Survey(
-        stretches: (json['stretches'] as List)
-            .map((s) => MeasuredDistance.fromJson(s as Map<String, dynamic>))
-            .toList(),
-        referencePoints: (json['referencePoints'] as List)
-            .map((r) => ReferencePoint.fromJson(r as Map<String, dynamic>))
-            .toList(),
-      );
+    stretches: (json['stretches'] as List)
+        .map((s) => MeasuredDistance.fromJson(s as Map<String, dynamic>))
+        .toList(),
+    referencePoints: (json['referencePoints'] as List)
+        .map((r) => ReferencePoint.fromJson(r as Map<String, dynamic>))
+        .toList(),
+  );
 
   /// The reference points station positions start from: those of the
   /// survey, or if it has none, the first station measured from at 0, 0, 0,
@@ -344,7 +349,10 @@ class Survey {
   }
 
   StationPosition _computeToPosition(
-      StationPosition from, MeasuredDistance stretch, Point to) {
+    StationPosition from,
+    MeasuredDistance stretch,
+    Point to,
+  ) {
     // Convert angles to radians
     final azimuthRad = stretch.azimut * math.pi / 180.0;
     final inclinationRad = stretch.inclination * math.pi / 180.0;
@@ -368,7 +376,9 @@ class Survey {
   }
 
   StationPosition _computeFromPosition(
-      StationPosition to, MeasuredDistance stretch) {
+    StationPosition to,
+    MeasuredDistance stretch,
+  ) {
     // Reverse calculation: from = to - offset
     final azimuthRad = stretch.azimut * math.pi / 180.0;
     final inclinationRad = stretch.inclination * math.pi / 180.0;
@@ -389,12 +399,12 @@ class Survey {
 
   /// Stations measured from, measured to, or referenced in this survey
   Set<Point> get stations => {
-        for (final ref in referencePoints) ref.id,
-        for (final stretch in stretches) ...[
-          stretch.from,
-          if (stretch.to != null) stretch.to!,
-        ],
-      };
+    for (final ref in referencePoints) ref.id,
+    for (final stretch in stretches) ...[
+      stretch.from,
+      if (stretch.to != null) stretch.to!,
+    ],
+  };
 
   /// For each station, the first station in data order it is equivalent to:
   /// stations linked by zero length shots, as at the start of a new series,
@@ -443,8 +453,10 @@ class Survey {
       if (stretches.length == after.stretches.length)
         for (var i = 0; i < stretches.length; i++) ...[
           (stretches[i].from, after.stretches[i].from),
-          if ((stretches[i].to, after.stretches[i].to)
-              case (final Point to, final Point newTo))
+          if ((stretches[i].to, after.stretches[i].to) case (
+            final Point to,
+            final Point newTo,
+          ))
             (to, newTo),
         ],
       if (referencePoints.length == after.referencePoints.length)
@@ -583,13 +595,13 @@ class Survey {
   /// This survey with the reference points that have no coordinate system
   /// yet given [system], as when they come into a cave
   Survey withReferenceSystem(CoordinateSystem system) => copyWith(
-        referencePoints: [
-          for (final ref in referencePoints)
-            ref.coordinateSystem == null
-                ? ref.copyWith(coordinateSystem: system)
-                : ref,
-        ],
-      );
+    referencePoints: [
+      for (final ref in referencePoints)
+        ref.coordinateSystem == null
+            ? ref.copyWith(coordinateSystem: system)
+            : ref,
+    ],
+  );
 
   Survey addStretch(MeasuredDistance stretch) {
     return copyWith(stretches: [...stretches, stretch]);
@@ -608,10 +620,12 @@ class Survey {
   }
 
   Survey removeStretchesAt(Set<int> indices) {
-    return copyWith(stretches: [
-      for (var i = 0; i < stretches.length; i++)
-        if (!indices.contains(i)) stretches[i],
-    ]);
+    return copyWith(
+      stretches: [
+        for (var i = 0; i < stretches.length; i++)
+          if (!indices.contains(i)) stretches[i],
+      ],
+    );
   }
 
   /// PocketTopo's "Renumber": reassigns the stations of all stretches
@@ -675,8 +689,9 @@ class Survey {
     final shots = stretches.where((s) => s.to != null);
     final leadingTo = shots.where((s) => s.station == station).firstOrNull;
     final leadingOn = shots
-        .where((s) =>
-            s.station != station && (s.from == station || s.to == station))
+        .where(
+          (s) => s.station != station && (s.from == station || s.to == station),
+        )
         .firstOrNull;
 
     var east = 0.0, north = 0.0;
@@ -685,8 +700,9 @@ class Survey {
       final backward = s.station == s.from;
       final azimuth =
           (s.azimut.toDouble() + (backward ? 180 : 0)) * math.pi / 180;
-      final horizontal =
-          math.cos(s.inclination.toDouble() * math.pi / 180).abs();
+      final horizontal = math
+          .cos(s.inclination.toDouble() * math.pi / 180)
+          .abs();
       east += horizontal * math.sin(azimuth);
       north += horizontal * math.cos(azimuth);
     }
@@ -700,12 +716,14 @@ class Survey {
 
   /// Turns around the side view direction of the survey shot leading to
   /// [station]. Applying it again restores the direction.
-  Survey flip(Point station) => copyWith(stretches: [
-        for (final s in stretches)
-          s.to != null && s.station == station
-              ? s.copyWith(flipped: !s.flipped)
-              : s,
-      ]);
+  Survey flip(Point station) => copyWith(
+    stretches: [
+      for (final s in stretches)
+        s.to != null && s.station == station
+            ? s.copyWith(flipped: !s.flipped)
+            : s,
+    ],
+  );
 
   /// Turns around the side view direction of the survey shot leading to
   /// [station] and of all shots following it in the same series, so they
@@ -722,10 +740,12 @@ class Survey {
       ..sort((a, b) => a.station.compareTo(b.station));
     if (following.isEmpty) return this;
     final flipped = !following.first.flipped;
-    return copyWith(stretches: [
-      for (final s in stretches)
-        follows(s) ? s.copyWith(flipped: flipped) : s,
-    ]);
+    return copyWith(
+      stretches: [
+        for (final s in stretches)
+          follows(s) ? s.copyWith(flipped: flipped) : s,
+      ],
+    );
   }
 
   /// Remove last N stretches and add a new stretch.
@@ -758,9 +778,11 @@ class Survey {
   }
 
   Survey removeReferencePointsAt(Set<int> indices) {
-    return copyWith(referencePoints: [
-      for (var i = 0; i < referencePoints.length; i++)
-        if (!indices.contains(i)) referencePoints[i],
-    ]);
+    return copyWith(
+      referencePoints: [
+        for (var i = 0; i < referencePoints.length; i++)
+          if (!indices.contains(i)) referencePoints[i],
+      ],
+    );
   }
 }

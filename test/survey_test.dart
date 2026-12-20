@@ -42,8 +42,10 @@ void main() {
 
     final positions = survey.computeStationPositions();
 
-    expect(positions.keys,
-        unorderedEquals(const [Point(7, 9), Point(7, 10), Point(7, 11)]));
+    expect(
+      positions.keys,
+      unorderedEquals(const [Point(7, 9), Point(7, 10), Point(7, 11)]),
+    );
     expect(positions[const Point(7, 9)]!.east, 0);
     expect(positions[const Point(7, 11)]!.east, closeTo(5, 1e-9));
   });
@@ -136,11 +138,13 @@ void main() {
   });
 
   group('Survey.lastUnreferencedStation', () {
-    Point? station(List<MeasuredDistance> stretches,
-            [List<Point> referenced = const []]) =>
-        Survey(stretches: stretches, referencePoints: [
-          for (final p in referenced) ReferencePoint(p, 0, 0, 0),
-        ]).lastUnreferencedStation;
+    Point? station(
+      List<MeasuredDistance> stretches, [
+      List<Point> referenced = const [],
+    ]) => Survey(
+      stretches: stretches,
+      referencePoints: [for (final p in referenced) ReferencePoint(p, 0, 0, 0)],
+    ).lastUnreferencedStation;
 
     const series = [
       MeasuredDistance(Point(1, 0), Point(1, 1), 5, 0, 0),
@@ -156,18 +160,25 @@ void main() {
       expect(station(series), const Point(1, 2));
       // A backward shot's station is the one it is measured from
       expect(
-          station(const [MeasuredDistance(Point(1, 2), Point(1, 1), 5, 0, 0)]),
-          const Point(1, 2));
+        station(const [MeasuredDistance(Point(1, 2), Point(1, 1), 5, 0, 0)]),
+        const Point(1, 2),
+      );
     });
 
     test('goes back past stations with a reference point', () {
       expect(station(series, [const Point(1, 2)]), const Point(1, 1));
-      expect(station(series, [const Point(1, 2), const Point(1, 1)]),
-          const Point(1, 0));
       expect(
-          station(series,
-              [const Point(1, 0), const Point(1, 1), const Point(1, 2)]),
-          isNull);
+        station(series, [const Point(1, 2), const Point(1, 1)]),
+        const Point(1, 0),
+      );
+      expect(
+        station(series, [
+          const Point(1, 0),
+          const Point(1, 1),
+          const Point(1, 2),
+        ]),
+        isNull,
+      );
     });
 
     test('counts equivalent stations as referenced', () {
@@ -181,18 +192,23 @@ void main() {
   });
 
   group('Survey.lastStation', () {
-    Point? lastStation(List<MeasuredDistance> stretches,
-            [List<ReferencePoint> referencePoints = const []]) =>
-        Survey(stretches: stretches, referencePoints: referencePoints)
-            .lastStation;
+    Point? lastStation(
+      List<MeasuredDistance> stretches, [
+      List<ReferencePoint> referencePoints = const [],
+    ]) => Survey(
+      stretches: stretches,
+      referencePoints: referencePoints,
+    ).lastStation;
 
     test('is null for an empty survey', () {
       expect(lastStation([]), isNull);
     });
 
     test('is the last reference point without stretches', () {
-      expect(lastStation([], [const ReferencePoint(Point(1, 0), 0, 0, 0)]),
-          const Point(1, 0));
+      expect(
+        lastStation([], [const ReferencePoint(Point(1, 0), 0, 0, 0)]),
+        const Point(1, 0),
+      );
     });
 
     test('is the station of the last stretch', () {
@@ -231,14 +247,15 @@ void main() {
     ]);
 
     test('is the first series without measurements', () {
-      expect(survey([]).nextSectionSeriesStart(others, 50),
-          const Point(50, 0));
+      expect(survey([]).nextSectionSeriesStart(others, 50), const Point(50, 0));
     });
 
     test('skips series the cave uses', () {
       expect(survey([]).nextSectionSeriesStart(others, 2), const Point(3, 0));
-      expect(survey([]).nextSectionSeriesStart(others, 101),
-          const Point(102, 0));
+      expect(
+        survey([]).nextSectionSeriesStart(others, 101),
+        const Point(102, 0),
+      );
     });
 
     test('follows the highest series of the section', () {
@@ -254,8 +271,7 @@ void main() {
       final section = survey(const [
         MeasuredDistance(Point(1, 1), Point(100, 0), 0, 0, 0),
       ]);
-      expect(section.nextSectionSeriesStart(others, 100),
-          const Point(102, 0));
+      expect(section.nextSectionSeriesStart(others, 100), const Point(102, 0));
     });
 
     test('does not go below the first series', () {
@@ -265,8 +281,7 @@ void main() {
       expect(section.nextSectionSeriesStart(others, 50), const Point(50, 0));
     });
 
-    test('ignores stations of other sections it starts from or ties in to',
-        () {
+    test('ignores stations of other sections it starts from or ties in to', () {
       final section = survey(const [
         MeasuredDistance(Point(2, 1), Point(50, 0), 0, 0, 0),
         MeasuredDistance(Point(50, 0), Point(101, 0), 5, 0, 0),
@@ -277,8 +292,14 @@ void main() {
 
   group('comments', () {
     test('survive a JSON round trip', () {
-      const stretch = MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0,
-          comment: 'Big hall');
+      const stretch = MeasuredDistance(
+        Point(1, 0),
+        Point(1, 1),
+        5,
+        90,
+        0,
+        comment: 'Big hall',
+      );
       const point = ReferencePoint(Point(1, 0), 1, 2, 3, comment: 'GPS');
 
       expect(MeasuredDistance.fromJson(stretch.toJson()).comment, 'Big hall');
@@ -294,8 +315,14 @@ void main() {
     });
 
     test('are trimmed and removed when empty', () {
-      const stretch = MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0,
-          comment: 'Big hall');
+      const stretch = MeasuredDistance(
+        Point(1, 0),
+        Point(1, 1),
+        5,
+        90,
+        0,
+        comment: 'Big hall',
+      );
       const point = ReferencePoint(Point(1, 0), 1, 2, 3, comment: 'GPS');
 
       expect(stretch.withComment('  Sump  ').comment, 'Sump');
@@ -304,8 +331,14 @@ void main() {
     });
 
     test('are kept by copyWith', () {
-      const stretch = MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0,
-          comment: 'Big hall');
+      const stretch = MeasuredDistance(
+        Point(1, 0),
+        Point(1, 1),
+        5,
+        90,
+        0,
+        comment: 'Big hall',
+      );
       const point = ReferencePoint(Point(1, 0), 1, 2, 3, comment: 'GPS');
 
       expect(stretch.copyWith(distance: 6).comment, 'Big hall');
@@ -326,14 +359,22 @@ void main() {
       referencePoints: [ReferencePoint(Point(1, 0), 0, 0, 0)],
     );
 
-    List<bool> flips(Survey survey) =>
-        [for (final s in survey.stretches) s.flipped];
+    List<bool> flips(Survey survey) => [
+      for (final s in survey.stretches) s.flipped,
+    ];
 
     test('flip turns around the shot leading to the station', () {
-      expect(flips(series.flip(const Point(1, 3))),
-          [false, false, false, true, false]);
-      expect(flips(series.flip(const Point(1, 3)).flip(const Point(1, 3))),
-          everyElement(isFalse));
+      expect(flips(series.flip(const Point(1, 3))), [
+        false,
+        false,
+        false,
+        true,
+        false,
+      ]);
+      expect(
+        flips(series.flip(const Point(1, 3)).flip(const Point(1, 3))),
+        everyElement(isFalse),
+      );
     });
 
     test('only a station a shot leads to can be flipped', () {
@@ -343,27 +384,47 @@ void main() {
 
     test('flip all turns around the following shots of the series', () {
       // 2.0 is in another series and keeps its direction
-      expect(flips(series.flipAll(const Point(1, 2))),
-          [false, false, true, true, false]);
+      expect(flips(series.flipAll(const Point(1, 2))), [
+        false,
+        false,
+        true,
+        true,
+        false,
+      ]);
     });
 
     test('flip all aligns the following shots with the first one', () {
       final mixed = series.flip(const Point(1, 3));
-      expect(flips(mixed.flipAll(const Point(1, 2))),
-          [false, false, true, true, false]);
-      expect(flips(mixed.flipAll(const Point(1, 2)).flipAll(const Point(1, 2))),
-          everyElement(isFalse));
+      expect(flips(mixed.flipAll(const Point(1, 2))), [
+        false,
+        false,
+        true,
+        true,
+        false,
+      ]);
+      expect(
+        flips(mixed.flipAll(const Point(1, 2)).flipAll(const Point(1, 2))),
+        everyElement(isFalse),
+      );
     });
 
     test('the flag survives JSON and edits and is left out when not set', () {
-      const stretch =
-          MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0, flipped: true);
+      const stretch = MeasuredDistance(
+        Point(1, 0),
+        Point(1, 1),
+        5,
+        90,
+        0,
+        flipped: true,
+      );
 
       expect(MeasuredDistance.fromJson(stretch.toJson()).flipped, isTrue);
       expect(stretch.copyWith(distance: 6).flipped, isTrue);
       expect(stretch.withComment('Hall').flipped, isTrue);
-      expect(stretch.copyWith(flipped: false).toJson().containsKey('flipped'),
-          isFalse);
+      expect(
+        stretch.copyWith(flipped: false).toJson().containsKey('flipped'),
+        isFalse,
+      );
     });
   });
 
@@ -384,8 +445,14 @@ void main() {
   });
 
   group('turning cross sections into survey shots', () {
-    const crossSection =
-        MeasuredDistance(Point(1, 2), null, 4, 90, 0, comment: 'Hall');
+    const crossSection = MeasuredDistance(
+      Point(1, 2),
+      null,
+      4,
+      90,
+      0,
+      comment: 'Hall',
+    );
 
     test('leads to the next station', () {
       final shot = crossSection.toSurveyShot();
@@ -409,8 +476,9 @@ void main() {
   });
 
   group('renumbering', () {
-    List<String> ids(Survey survey) =>
-        [for (final s in survey.stretches) '${s.from} ${s.to ?? '-'}'];
+    List<String> ids(Survey survey) => [
+      for (final s in survey.stretches) '${s.from} ${s.to ?? '-'}',
+    ];
 
     test('continues the following rows from the station of the row', () {
       // A cross section at 1.1 was switched into the shot to 1.2, so the
@@ -477,7 +545,9 @@ void main() {
     test('follow renumbering', () {
       final renumbered = survey
           .updateStretchAt(
-              0, survey.stretches[0].copyWith(to: const Point(1, 5)))
+            0,
+            survey.stretches[0].copyWith(to: const Point(1, 5)),
+          )
           .renumberFrom(0);
 
       expect(survey.renamedStationsIn(renumbered), {
@@ -490,14 +560,18 @@ void main() {
     test('leave out a station that rows give different IDs', () {
       // Only the second row is moved to start elsewhere; 1.1 is still there
       final edited = survey.updateStretchAt(
-          1, survey.stretches[1].copyWith(from: const Point(1, 5)));
+        1,
+        survey.stretches[1].copyWith(from: const Point(1, 5)),
+      );
 
       expect(survey.renamedStationsIn(edited), isEmpty);
     });
 
     test('are none when rows are inserted or removed', () {
       final inserted = survey.insertStretchAt(
-          0, const MeasuredDistance(Point(2, 0), Point(2, 1), 1, 0, 0));
+        0,
+        const MeasuredDistance(Point(2, 0), Point(2, 1), 1, 0, 0),
+      );
 
       expect(survey.renamedStationsIn(inserted), isEmpty);
       expect(survey.renamedStationsIn(survey.removeStretchesAt({0})), isEmpty);
@@ -513,8 +587,9 @@ void main() {
         referencePoints: [ReferencePoint(Point(2, 0), 0, 0, 0)],
       );
 
-      expect(fixed.renamedStationsIn(renamed),
-          {const Point(1, 0): const Point(2, 0)});
+      expect(fixed.renamedStationsIn(renamed), {
+        const Point(1, 0): const Point(2, 0),
+      });
     });
   });
 }

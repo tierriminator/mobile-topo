@@ -68,8 +68,7 @@ class _FakeFilePicker extends FilePickerPlatform {
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
-  }) async =>
-      files;
+  }) async => files;
 }
 
 /// Repository holding a single cave in memory, replaced on every save
@@ -81,14 +80,14 @@ class _SingleCaveRepository implements CaveRepository {
 
   @override
   Future<List<CaveSummary>> listCaves() async => [
-        CaveSummary(
-          id: cave.id,
-          name: cave.name,
-          createdAt: cave.createdAt,
-          modifiedAt: cave.modifiedAt,
-          sectionCount: cave.allSections.length,
-        ),
-      ];
+    CaveSummary(
+      id: cave.id,
+      name: cave.name,
+      createdAt: cave.createdAt,
+      modifiedAt: cave.modifiedAt,
+      sectionCount: cave.allSections.length,
+    ),
+  ];
 
   @override
   Future<Cave?> getCave(String caveId) async => cave;
@@ -119,42 +118,48 @@ void main() {
   late ViewNavigation navigation;
 
   Future<_SingleCaveRepository> pumpExplorer(
-      WidgetTester tester, List<PlatformFile> picked,
-      {SettingsController? settings}) async {
+    WidgetTester tester,
+    List<PlatformFile> picked, {
+    SettingsController? settings,
+  }) async {
     selection = SelectionState();
     navigation = ViewNavigation();
     FilePickerPlatform.instance = _FakeFilePicker(picked);
-    final repository = _SingleCaveRepository(Cave(
-      id: 'cave',
-      name: 'Cave',
-      sections: [
-        Section(
-          id: 's',
-          name: 'Section',
-          survey: const Survey(stretches: [], referencePoints: []),
-          createdAt: now,
-          modifiedAt: now,
-        ),
-      ],
-      trips: [existingTrip],
-      createdAt: now,
-      modifiedAt: now,
-    ));
-
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        ChangeNotifierProvider.value(value: selection),
-        ChangeNotifierProvider.value(value: navigation),
-        ChangeNotifierProvider.value(value: settings ?? SettingsController()),
-        Provider<CaveRepository>.value(value: repository),
-        Provider<SettingsRepository>.value(value: _NoopSettingsRepository()),
-      ],
-      child: const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: ExplorerView()),
+    final repository = _SingleCaveRepository(
+      Cave(
+        id: 'cave',
+        name: 'Cave',
+        sections: [
+          Section(
+            id: 's',
+            name: 'Section',
+            survey: const Survey(stretches: [], referencePoints: []),
+            createdAt: now,
+            modifiedAt: now,
+          ),
+        ],
+        trips: [existingTrip],
+        createdAt: now,
+        modifiedAt: now,
       ),
-    ));
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: selection),
+          ChangeNotifierProvider.value(value: navigation),
+          ChangeNotifierProvider.value(value: settings ?? SettingsController()),
+          Provider<CaveRepository>.value(value: repository),
+          Provider<SettingsRepository>.value(value: _NoopSettingsRepository()),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ExplorerView()),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     return repository;
   }
@@ -173,23 +178,34 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('imports a file as a new section with its trips',
-      (tester) async {
+  testWidgets('imports a file as a new section with its trips', (tester) async {
     final bytes = topFile(
       tripCount: 1,
       trips: (w) => w.trip(DateTime(2009, 7, 14), comment: 'Entrance'),
       shotCount: 3,
       shots: (w) {
-        w.shot(TopWriter.majorMinor(1, 0), TopWriter.majorMinor(1, 1), 5000,
-            0, 0,
-            trip: 0);
-        w.shot(TopWriter.majorMinor(1, 1), TopWriter.undefined, 1000, 0, 0,
-            trip: 0);
+        w.shot(
+          TopWriter.majorMinor(1, 0),
+          TopWriter.majorMinor(1, 1),
+          5000,
+          0,
+          0,
+          trip: 0,
+        );
+        w.shot(
+          TopWriter.majorMinor(1, 1),
+          TopWriter.undefined,
+          1000,
+          0,
+          0,
+          trip: 0,
+        );
         w.shot(TopWriter.undefined, TopWriter.undefined, 1000, 0, 0);
       },
     );
-    final repository =
-        await pumpExplorer(tester, [_MemoryFile('Hoelloch.TOP', bytes)]);
+    final repository = await pumpExplorer(tester, [
+      _MemoryFile('Hoelloch.TOP', bytes),
+    ]);
 
     await importFromMenu(tester);
 
@@ -201,28 +217,36 @@ void main() {
     final [existing, trip] = cave.trips;
     expect(existing, same(existingTrip));
     expect(trip.comment, 'Entrance');
-    expect(imported.survey.stretches.map((s) => s.tripId),
-        everyElement(trip.id));
+    expect(
+      imported.survey.stretches.map((s) => s.tripId),
+      everyElement(trip.id),
+    );
     // The imported trip is older, so the existing one stays active
     expect(cave.activeTrip, same(existingTrip));
 
     expect(find.text('Hoelloch'), findsOneWidget);
     expect(
-        find.text('1 measurement belongs to no station and was left out.'),
-        findsOneWidget);
+      find.text('1 measurement belongs to no station and was left out.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('imports several files, sharing their common trip',
-      (tester) async {
+  testWidgets('imports several files, sharing their common trip', (
+    tester,
+  ) async {
     Uint8List fileFrom(int series) => topFile(
-          tripCount: 1,
-          trips: (w) =>
-              w.trip(DateTime(2009, 7, 14, 9 + series), comment: 'Anna'),
-          shotCount: 1,
-          shots: (w) => w.shot(TopWriter.majorMinor(series, 0),
-              TopWriter.majorMinor(series, 1), 5000, 0, 0,
-              trip: 0),
-        );
+      tripCount: 1,
+      trips: (w) => w.trip(DateTime(2009, 7, 14, 9 + series), comment: 'Anna'),
+      shotCount: 1,
+      shots: (w) => w.shot(
+        TopWriter.majorMinor(series, 0),
+        TopWriter.majorMinor(series, 1),
+        5000,
+        0,
+        0,
+        trip: 0,
+      ),
+    );
     final repository = await pumpExplorer(tester, [
       _MemoryFile('b.top', fileFrom(2)),
       _MemoryFile('notes.txt', Uint8List.fromList([1, 2, 3, 4])),
@@ -237,26 +261,29 @@ void main() {
     final [_, trip] = cave.trips;
     expect(trip.comment, 'Anna');
     expect(
-        [
-          for (final s in cave.sections.skip(1))
-            s.survey.stretches.single.tripId
-        ],
-        [trip.id, trip.id]);
+      [for (final s in cave.sections.skip(1)) s.survey.stretches.single.tripId],
+      [trip.id, trip.id],
+    );
     expect(
-        find.text('notes.txt could not be imported: Not a PocketTopo file'),
-        findsOneWidget);
+      find.text('notes.txt could not be imported: Not a PocketTopo file'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('reports files that cannot be read and imports nothing',
-      (tester) async {
-    final repository = await pumpExplorer(
-        tester, [_MemoryFile('notes.txt', Uint8List.fromList([1, 2, 3, 4]))]);
+  testWidgets('reports files that cannot be read and imports nothing', (
+    tester,
+  ) async {
+    final repository = await pumpExplorer(tester, [
+      _MemoryFile('notes.txt', Uint8List.fromList([1, 2, 3, 4])),
+    ]);
 
     await importFromMenu(tester);
 
     expect(repository.saveCount, 0);
-    expect(find.textContaining('notes.txt could not be imported'),
-        findsOneWidget);
+    expect(
+      find.textContaining('notes.txt could not be imported'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('cancelling the picker imports nothing', (tester) async {
@@ -269,8 +296,9 @@ void main() {
   });
 
   group('cave row', () {
-    testWidgets('the info button opens the cave page, which renames it',
-        (tester) async {
+    testWidgets('the info button opens the cave page, which renames it', (
+      tester,
+    ) async {
       final repository = await pumpExplorer(tester, []);
 
       await tester.tap(find.byTooltip('Cave overview'));
@@ -280,9 +308,12 @@ void main() {
       await tester.tap(find.byIcon(Icons.edit));
       await tester.pumpAndSettle();
       await tester.enterText(
-          find.descendant(
-              of: find.byType(AppBar), matching: find.byType(TextField)),
-          'Hölloch');
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(TextField),
+        ),
+        'Hölloch',
+      );
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
 
@@ -290,8 +321,9 @@ void main() {
       expect(find.text('Hölloch'), findsOneWidget);
     });
 
-    testWidgets('the cave page leads to the reference points of a section',
-        (tester) async {
+    testWidgets('the cave page leads to the reference points of a section', (
+      tester,
+    ) async {
       await pumpExplorer(tester, []);
       await tester.tap(find.byTooltip('Cave overview'));
       await tester.pumpAndSettle();
@@ -304,11 +336,16 @@ void main() {
       expect(navigation.takeReferencePoints(), isNotNull);
     });
 
-    testWidgets('a new cave starts with the default coordinate system',
-        (tester) async {
-      final repository = await pumpExplorer(tester, [],
-          settings: SettingsController(
-              const Settings(defaultCoordinateSystem: Utm(33))));
+    testWidgets('a new cave starts with the default coordinate system', (
+      tester,
+    ) async {
+      final repository = await pumpExplorer(
+        tester,
+        [],
+        settings: SettingsController(
+          const Settings(defaultCoordinateSystem: Utm(33)),
+        ),
+      );
       await tester.tap(find.byTooltip('Add new'));
       await tester.pumpAndSettle();
 
@@ -316,8 +353,7 @@ void main() {
       expect(repository.cave.coordinateSystem, const Utm(33));
     });
 
-    testWidgets('a new cave opens its page, editing the name',
-        (tester) async {
+    testWidgets('a new cave opens its page, editing the name', (tester) async {
       final repository = await pumpExplorer(tester, []);
       await tester.tap(find.byTooltip('Add new'));
       await tester.pumpAndSettle();
@@ -325,11 +361,15 @@ void main() {
       expect(find.byType(CavePage), findsOneWidget);
       expect(repository.cave.name, 'New Cave');
       final field = find.descendant(
-          of: find.byType(AppBar), matching: find.byType(TextField));
+        of: find.byType(AppBar),
+        matching: find.byType(TextField),
+      );
       final controller = tester.widget<TextField>(field).controller!;
       expect(controller.text, 'New Cave');
-      expect(controller.selection,
-          const TextSelection(baseOffset: 0, extentOffset: 8));
+      expect(
+        controller.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 8),
+      );
 
       await tester.enterText(field, 'Hölloch');
       await tester.tap(find.byType(BackButton));
@@ -356,21 +396,26 @@ void main() {
       expect(find.text('Sections'), findsNothing);
     });
 
-    testWidgets('the cave row has no menu, its page exports and deletes',
-        (tester) async {
+    testWidgets('the cave row has no menu, its page exports and deletes', (
+      tester,
+    ) async {
       await pumpExplorer(tester, []);
       expect(find.byIcon(Icons.more_vert), findsNothing);
 
       await tester.tap(find.byTooltip('Cave overview'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Delete'), 100,
-          scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        find.text('Delete'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Export'), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
     });
 
-    testWidgets('tapping the sections node collapses and expands it',
-        (tester) async {
+    testWidgets('tapping the sections node collapses and expands it', (
+      tester,
+    ) async {
       await pumpExplorer(tester, []);
       await expandCave(tester);
 
@@ -393,12 +438,16 @@ void main() {
       await tester.tap(find.text('New Section'));
       await tester.pumpAndSettle();
 
-      expect(repository.cave.sections.map((s) => s.name),
-          ['Section', 'New Section']);
+      expect(repository.cave.sections.map((s) => s.name), [
+        'Section',
+        'New Section',
+      ]);
       // Its page opens, editing the name
       expect(find.byType(SectionPage), findsOneWidget);
       final field = find.descendant(
-          of: find.byType(AppBar), matching: find.byType(TextField));
+        of: find.byType(AppBar),
+        matching: find.byType(TextField),
+      );
       expect(tester.widget<TextField>(field).controller!.text, 'New Section');
 
       await tester.enterText(field, 'Main passage');
@@ -418,8 +467,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('tapping the section opens its page without selecting it',
-        (tester) async {
+    testWidgets('tapping the section opens its page without selecting it', (
+      tester,
+    ) async {
       await pumpExplorer(tester, []);
       await openSection(tester);
 
@@ -427,8 +477,9 @@ void main() {
       expect(selection.selectedSection, isNull);
     });
 
-    testWidgets('the section row has no menu, its page has the actions',
-        (tester) async {
+    testWidgets('the section row has no menu, its page has the actions', (
+      tester,
+    ) async {
       await pumpExplorer(tester, []);
       await expandCave(tester);
       expect(find.byIcon(Icons.more_vert), findsNothing);
@@ -454,9 +505,12 @@ void main() {
       await tester.tap(find.byIcon(Icons.edit));
       await tester.pumpAndSettle();
       await tester.enterText(
-          find.descendant(
-              of: find.byType(AppBar), matching: find.byType(TextField)),
-          name);
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(TextField),
+        ),
+        name,
+      );
     }
 
     testWidgets('the section page renames the section', (tester) async {
@@ -470,8 +524,9 @@ void main() {
       expect(repository.savedSections.single.name, 'Main passage');
     });
 
-    testWidgets('renaming the open section renames it in the other views',
-        (tester) async {
+    testWidgets('renaming the open section renames it in the other views', (
+      tester,
+    ) async {
       final repository = await pumpExplorer(tester, []);
       await openSection(tester);
       await rename(tester, 'Main passage');

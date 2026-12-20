@@ -9,18 +9,21 @@ import 'package:mobile_topo/views/widgets/trip_picker.dart';
 void main() {
   // One trip on October 1, two on October 5; the last one is active
   final single = Trip(
-      id: 'single',
-      date: DateTime(2026, 10, 1),
-      createdAt: DateTime(2026, 10, 1));
+    id: 'single',
+    date: DateTime(2026, 10, 1),
+    createdAt: DateTime(2026, 10, 1),
+  );
   final upper = Trip(
-      id: 'upper',
-      date: DateTime(2026, 10, 5),
-      comment: 'Upper series\nwith Anna',
-      createdAt: DateTime(2026, 10, 5, 9));
+    id: 'upper',
+    date: DateTime(2026, 10, 5),
+    comment: 'Upper series\nwith Anna',
+    createdAt: DateTime(2026, 10, 5, 9),
+  );
   final lower = Trip(
-      id: 'lower',
-      date: DateTime(2026, 10, 5),
-      createdAt: DateTime(2026, 10, 5, 9));
+    id: 'lower',
+    date: DateTime(2026, 10, 5),
+    createdAt: DateTime(2026, 10, 5, 9),
+  );
   final cave = Cave(
     id: 'cave',
     name: 'Cave',
@@ -32,17 +35,19 @@ void main() {
   /// Opens the picker with [currentTripId] and returns its pending result
   Future<Future<Trip?>> open(WidgetTester tester, String currentTripId) async {
     late Future<Trip?> result;
-    await tester.pumpWidget(MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Builder(
-        builder: (context) => TextButton(
-          onPressed: () =>
-              result = pickTrip(context, cave, currentTripId: currentTripId),
-          child: const Text('open'),
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                result = pickTrip(context, cave, currentTripId: currentTripId),
+            child: const Text('open'),
+          ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     return result;
@@ -73,8 +78,9 @@ void main() {
     expect(await result, same(single));
   });
 
-  testWidgets('a day with several trips lists them by ID, newest first',
-      (tester) async {
+  testWidgets('a day with several trips lists them by ID, newest first', (
+    tester,
+  ) async {
     final result = await open(tester, 'single');
     await tapAndSettle(tester, '5');
     await tapAndSettle(tester, 'OK');

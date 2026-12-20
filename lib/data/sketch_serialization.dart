@@ -30,8 +30,8 @@ class SketchSerializer {
 
   static double _getCoordinate(ByteData buffer, int offset, int version) =>
       version >= 3
-          ? buffer.getFloat64(offset, Endian.little)
-          : buffer.getFloat32(offset, Endian.little);
+      ? buffer.getFloat64(offset, Endian.little)
+      : buffer.getFloat32(offset, Endian.little);
 
   /// Serialize a stroke to bytes.
   /// Format: [color:4][width:4][pointCount:4][points:N*16]
@@ -50,8 +50,11 @@ class SketchSerializer {
 
   /// Deserialize a stroke of a sketch in format [version] from bytes,
   /// returning the stroke and bytes consumed.
-  static (Stroke, int) strokeFromBytes(Uint8List data, int offset,
-      {int version = formatVersion}) {
+  static (Stroke, int) strokeFromBytes(
+    Uint8List data,
+    int offset, {
+    int version = formatVersion,
+  }) {
     final buffer = ByteData.view(data.buffer, data.offsetInBytes + offset);
     final colorValue = buffer.getUint32(0, Endian.little);
     final width = buffer.getFloat32(4, Endian.little);
@@ -67,7 +70,7 @@ class SketchSerializer {
     // ignore: deprecated_member_use
     return (
       Stroke(points: points, color: Color(colorValue), strokeWidth: width),
-      bytesConsumed
+      bytesConsumed,
     );
   }
 
@@ -88,8 +91,11 @@ class SketchSerializer {
 
   /// Deserialize a cross section of a sketch in format [version] from bytes
   /// at [offset]
-  static CrossSection crossSectionFromBytes(Uint8List data, int offset,
-      {int version = formatVersion}) {
+  static CrossSection crossSectionFromBytes(
+    Uint8List data,
+    int offset, {
+    int version = formatVersion,
+  }) {
     final buffer = ByteData.view(data.buffer, data.offsetInBytes + offset);
     final size = _coordinateSize(version);
     return CrossSection(
@@ -109,9 +115,9 @@ class SketchSerializer {
   }
 
   static Point _getStation(ByteData buffer, int offset) => Point(
-        _stationNumber(buffer.getFloat64(offset, Endian.little)),
-        _stationNumber(buffer.getFloat64(offset + 8, Endian.little)),
-      );
+    _stationNumber(buffer.getFloat64(offset, Endian.little)),
+    _stationNumber(buffer.getFloat64(offset + 8, Endian.little)),
+  );
 
   /// A station number read back as an int if it is whole, as station IDs
   /// usually are, so it prints as "1.2" rather than "1.0.2.0"
@@ -135,8 +141,9 @@ class SketchSerializer {
     final crossSectionsSize = sketch.crossSections.length * crossSectionSize;
 
     final anchorSize = _anchorSize(formatVersion);
-    final result =
-        Uint8List(1 + anchorSize + 4 + strokesSize + 4 + crossSectionsSize);
+    final result = Uint8List(
+      1 + anchorSize + 4 + strokesSize + 4 + crossSectionsSize,
+    );
     result[0] = formatVersion;
     final view = ByteData.view(result.buffer);
     if (sketch.anchor case final anchor?) {
@@ -154,8 +161,11 @@ class SketchSerializer {
     view.setUint32(offset, sketch.crossSections.length, Endian.little);
     offset += 4;
     for (final crossSection in sketch.crossSections) {
-      result.setRange(offset, offset + crossSectionSize,
-          crossSectionToBytes(crossSection));
+      result.setRange(
+        offset,
+        offset + crossSectionSize,
+        crossSectionToBytes(crossSection),
+      );
       offset += crossSectionSize;
     }
 
@@ -175,15 +185,19 @@ class SketchSerializer {
 
     final view = ByteData.view(data.buffer, data.offsetInBytes);
     final anchorSize = _anchorSize(version);
-    final anchor =
-        anchorSize > 0 && view.getUint8(1) != 0 ? _getStation(view, 2) : null;
+    final anchor = anchorSize > 0 && view.getUint8(1) != 0
+        ? _getStation(view, 2)
+        : null;
     final strokeCount = view.getUint32(1 + anchorSize, Endian.little);
 
     final strokes = <Stroke>[];
     int offset = 1 + anchorSize + 4;
     for (int i = 0; i < strokeCount; i++) {
-      final (stroke, bytesConsumed) =
-          strokeFromBytes(data, offset, version: version);
+      final (stroke, bytesConsumed) = strokeFromBytes(
+        data,
+        offset,
+        version: version,
+      );
       strokes.add(stroke);
       offset += bytesConsumed;
     }
@@ -194,11 +208,17 @@ class SketchSerializer {
     final crossSectionSize = _crossSectionSize(version);
     final crossSections = [
       for (int i = 0; i < crossSectionCount; i++)
-        crossSectionFromBytes(data, offset + i * crossSectionSize,
-            version: version),
+        crossSectionFromBytes(
+          data,
+          offset + i * crossSectionSize,
+          version: version,
+        ),
     ];
 
     return Sketch(
-        strokes: strokes, crossSections: crossSections, anchor: anchor);
+      strokes: strokes,
+      crossSections: crossSections,
+      anchor: anchor,
+    );
   }
 }

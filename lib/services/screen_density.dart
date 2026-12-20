@@ -22,8 +22,9 @@ class ScreenDensity {
   /// possible
   static Future<ScreenDensity> load() async {
     try {
-      final measured =
-          await _channel.invokeMethod<double>('logicalPixelsPerMm');
+      final measured = await _channel.invokeMethod<double>(
+        'logicalPixelsPerMm',
+      );
       if (measured != null && measured > 0) return ScreenDensity(measured);
     } on MissingPluginException {
       // No native measurement on this platform

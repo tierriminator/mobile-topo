@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../controllers/selection_state.dart';
 import '../controllers/settings_controller.dart';
 import '../controllers/view_navigation.dart';
@@ -161,11 +162,13 @@ class _MapViewState extends State<MapView> {
   /// The survey shots of [stretches] whose stations both have a position,
   /// from and to in the plan
   List<(Offset, Offset)> _shots(List<MeasuredDistance> stretches) => [
-        for (final stretch in stretches)
-          if ((_positions[stretch.from], _positions[stretch.to])
-              case (final from?, final to?))
-            (from.plan, to.plan),
-      ];
+    for (final stretch in stretches)
+      if ((_positions[stretch.from], _positions[stretch.to]) case (
+        final from?,
+        final to?,
+      ))
+        (from.plan, to.plan),
+  ];
 
   /// Centers on the selected section, or on the whole cave if none of the
   /// section's stations have a position.
@@ -174,9 +177,11 @@ class _MapViewState extends State<MapView> {
       for (final station in sectionStations)
         if (_positions[station] case final pos?) pos.plan,
     ];
-    _transform = _transform.centeredOn(sectionPositions.isNotEmpty
-        ? sectionPositions
-        : _positions.values.map((p) => p.plan));
+    _transform = _transform.centeredOn(
+      sectionPositions.isNotEmpty
+          ? sectionPositions
+          : _positions.values.map((p) => p.plan),
+    );
   }
 
   void _onScaleStart(ScaleStartDetails details) {
@@ -188,8 +193,12 @@ class _MapViewState extends State<MapView> {
     // Fingers pinched onto one point keep the scale
     final scale = details.scale > 0 ? details.scale : _gestureScale;
     setState(() {
-      _transform = _transform.pinched(_gestureFocalPoint,
-          details.localFocalPoint, scale / _gestureScale, _canvasSize);
+      _transform = _transform.pinched(
+        _gestureFocalPoint,
+        details.localFocalPoint,
+        scale / _gestureScale,
+        _canvasSize,
+      );
     });
     _gestureFocalPoint = details.localFocalPoint;
     _gestureScale = scale;
@@ -202,17 +211,16 @@ class _MapViewState extends State<MapView> {
   }
 
   void _zoom(double factor) {
-    setState(
-        () => _transform = _transform.zoomedAtCenter(_canvasSize, factor));
+    setState(() => _transform = _transform.zoomedAtCenter(_canvasSize, factor));
   }
 
   Point? _stationAt(Offset localPosition) => stationAt(
-        {for (final s in _shownStations) s: _positions[s]!.plan},
-        localPosition,
-        _transform,
-        _canvasSize,
-        drawn: _drawnStations,
-      );
+    {for (final s in _shownStations) s: _positions[s]!.plan},
+    localPosition,
+    _transform,
+    _canvasSize,
+    drawn: _drawnStations,
+  );
 
   void _handleTapUp(TapUpDetails details) {
     setState(() => _selectedStation = _stationAt(details.localPosition));
@@ -222,7 +230,9 @@ class _MapViewState extends State<MapView> {
   /// show it in the other views. The sketch only shows the selected
   /// section's stations, so only those can be shown there.
   Future<void> _openStationMenu(
-      Offset localPosition, Offset globalPosition) async {
+    Offset localPosition,
+    Offset globalPosition,
+  ) async {
     final station = _stationAt(localPosition);
     final section = context.read<SelectionState>().selectedSection;
     if (station == null || section == null) return;
@@ -235,7 +245,9 @@ class _MapViewState extends State<MapView> {
     final target = await showMenu<NavigationTarget>(
       context: context,
       position: RelativeRect.fromRect(
-          globalPosition & Size.zero, Offset.zero & overlay.size),
+        globalPosition & Size.zero,
+        Offset.zero & overlay.size,
+      ),
       items: [
         PopupMenuItem(
           value: NavigationTarget.data,
@@ -279,8 +291,8 @@ class _MapViewState extends State<MapView> {
             Text(
               l10n.mapViewNoSection,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -298,7 +310,8 @@ class _MapViewState extends State<MapView> {
         lengthUnit.fromMeters(_depth).toStringAsFixed(1),
         lengthUnit.symbol,
         _transform.scaleLabel(
-            context.watch<ScreenDensity>().logicalPixelsPerMm),
+          context.watch<ScreenDensity>().logicalPixelsPerMm,
+        ),
       );
     }
 
@@ -325,13 +338,16 @@ class _MapViewState extends State<MapView> {
                   child: Text(
                     l10n.mapViewNoData,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 )
               : LayoutBuilder(
                   builder: (context, constraints) {
-                    _canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
+                    _canvasSize = Size(
+                      constraints.maxWidth,
+                      constraints.maxHeight,
+                    );
                     return Stack(
                       children: [
                         Listener(
@@ -341,9 +357,13 @@ class _MapViewState extends State<MapView> {
                             onScaleUpdate: _onScaleUpdate,
                             onTapUp: _handleTapUp,
                             onLongPressStart: (d) => _openStationMenu(
-                                d.localPosition, d.globalPosition),
+                              d.localPosition,
+                              d.globalPosition,
+                            ),
                             onSecondaryTapUp: (d) => _openStationMenu(
-                                d.localPosition, d.globalPosition),
+                              d.localPosition,
+                              d.globalPosition,
+                            ),
                             child: ClipRect(
                               child: CustomPaint(
                                 painter: _MapPainter(
@@ -414,15 +434,19 @@ class _MapPainter extends CustomPainter {
     this.selectedStation,
   });
 
-  void _drawShots(Canvas canvas, Size size, List<(Offset, Offset)> shots,
-      Color color) {
+  void _drawShots(
+    Canvas canvas,
+    Size size,
+    List<(Offset, Offset)> shots,
+    Color color,
+  ) {
     paintLines(
       canvas,
       [
         for (final (from, to) in shots)
           (
             transform.worldToScreen(from, size),
-            transform.worldToScreen(to, size)
+            transform.worldToScreen(to, size),
           ),
       ],
       Paint()
@@ -431,8 +455,7 @@ class _MapPainter extends CustomPainter {
     );
   }
 
-  List<(Point, Offset)> _onScreen(
-          List<(Point, Offset)> stations, Size size) =>
+  List<(Point, Offset)> _onScreen(List<(Point, Offset)> stations, Size size) =>
       [
         for (final (station, position) in stations)
           (station, transform.worldToScreen(position, size)),

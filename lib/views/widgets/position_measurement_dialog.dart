@@ -22,13 +22,14 @@ typedef MeasuredPosition = ({
 /// lets it, and returns the averaged position, or null if cancelled. The
 /// position is shown in [coordinateSystem] while measuring.
 Future<MeasuredPosition?> measurePosition(
-        BuildContext context, CoordinateSystem coordinateSystem) =>
-    showDialog<MeasuredPosition>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) =>
-          PositionMeasurementDialog(coordinateSystem: coordinateSystem),
-    );
+  BuildContext context,
+  CoordinateSystem coordinateSystem,
+) => showDialog<MeasuredPosition>(
+  context: context,
+  barrierDismissible: false,
+  builder: (context) =>
+      PositionMeasurementDialog(coordinateSystem: coordinateSystem),
+);
 
 /// Dialog measuring the device's position; see [measurePosition]
 class PositionMeasurementDialog extends StatefulWidget {
@@ -41,8 +42,7 @@ class PositionMeasurementDialog extends StatefulWidget {
       _PositionMeasurementDialogState();
 }
 
-class _PositionMeasurementDialogState
-    extends State<PositionMeasurementDialog> {
+class _PositionMeasurementDialogState extends State<PositionMeasurementDialog> {
   late final LocationService _service;
   final _average = PositionAverage();
   StreamSubscription<LocationFix>? _subscription;
@@ -66,9 +66,9 @@ class _PositionMeasurementDialogState
     });
     if (problem != null) return;
     _subscription = _service.fixes().listen(
-          (fix) => setState(() => _average.add(fix)),
-          onError: (Object error) => setState(() => _error = error),
-        );
+      (fix) => setState(() => _average.add(fix)),
+      onError: (Object error) => setState(() => _error = error),
+    );
   }
 
   @override
@@ -117,15 +117,20 @@ class _PositionMeasurementDialogState
     }
     final unit = context.read<SettingsController>().settings.lengthUnit;
     final system = widget.coordinateSystem;
-    final (:east, :north) = system
-        .fromGeo(GeoPosition(_average.latitude, _average.longitude));
+    final (:east, :north) = system.fromGeo(
+      GeoPosition(_average.latitude, _average.longitude),
+    );
     final altitude = _average.altitude;
     return [
       _row(l10n.measurePositionFixes, '${_average.count}'),
-      _row(l10n.measurePositionAccuracy,
-          '±${latest.accuracy.toStringAsFixed(1)} m'),
-      _row(l10n.measurePositionScatter,
-          '${_average.scatter.toStringAsFixed(1)} m'),
+      _row(
+        l10n.measurePositionAccuracy,
+        '±${latest.accuracy.toStringAsFixed(1)} m',
+      ),
+      _row(
+        l10n.measurePositionScatter,
+        '${_average.scatter.toStringAsFixed(1)} m',
+      ),
       const Divider(height: 24),
       if (system.isMetric) ...[
         _row(l10n.columnEast, '${east.toStringAsFixed(2)} m'),
@@ -135,11 +140,12 @@ class _PositionMeasurementDialogState
         _row(l10n.caveLatitude, '${north.toStringAsFixed(7)}°'),
       ],
       _row(
-          l10n.caveAltitude,
-          altitude == null
-              ? '–'
-              : '${unit.fromMeters(altitude).toStringAsFixed(1)} '
-                  '${unit.symbol}'),
+        l10n.caveAltitude,
+        altitude == null
+            ? '–'
+            : '${unit.fromMeters(altitude).toStringAsFixed(1)} '
+                  '${unit.symbol}',
+      ),
     ];
   }
 

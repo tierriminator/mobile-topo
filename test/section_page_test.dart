@@ -42,32 +42,39 @@ void main() {
 
   /// Opens the page for [opened], by default the section, with [settings]
   /// and returns the pending result of editSection
-  Future<Future<SectionEdits?>> open(WidgetTester tester,
-      {Section? opened,
-      bool isSelected = false,
-      VoidCallback? onSelect,
-      SurveyExport? onExport,
-      Future<bool> Function()? onDelete,
-      Settings settings = const Settings()}) async {
+  Future<Future<SectionEdits?>> open(
+    WidgetTester tester, {
+    Section? opened,
+    bool isSelected = false,
+    VoidCallback? onSelect,
+    SurveyExport? onExport,
+    Future<bool> Function()? onDelete,
+    Settings settings = const Settings(),
+  }) async {
     late Future<SectionEdits?> result;
-    await tester.pumpWidget(ChangeNotifierProvider(
-      create: (_) => SettingsController(settings),
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => result = editSection(
-                context, cave, opened ?? section,
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => SettingsController(settings),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => result = editSection(
+                context,
+                cave,
+                opened ?? section,
                 isSelected: isSelected,
                 onSelect: onSelect,
                 onExport: onExport,
-                onDelete: onDelete),
-            child: const Text('open'),
+                onDelete: onDelete,
+              ),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     return result;
@@ -83,13 +90,15 @@ void main() {
     await tester.tap(find.byIcon(Icons.edit));
     await tester.pumpAndSettle();
     await tester.enterText(
-        find.descendant(
-            of: find.byType(AppBar), matching: find.byType(TextField)),
-        name);
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(TextField),
+      ),
+      name,
+    );
   }
 
-  testWidgets('shows the length, height, stations and trips',
-      (tester) async {
+  testWidgets('shows the length, height, stations and trips', (tester) async {
     await open(tester);
     expect(find.text('14.0 m'), findsOneWidget);
     expect(find.text('5.0 m'), findsOneWidget);
@@ -135,8 +144,9 @@ void main() {
   testWidgets('shows the first series', (tester) async {
     await open(tester, opened: section.withFirstSeries(100));
     expect(
-        find.descendant(of: firstSeriesField, matching: find.text('100')),
-        findsOneWidget);
+      find.descendant(of: firstSeriesField, matching: find.text('100')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('returns the edited first series', (tester) async {
@@ -167,8 +177,9 @@ void main() {
     expect(await result, isNull);
   });
 
-  testWidgets('opening the section closes the page and keeps edits',
-      (tester) async {
+  testWidgets('opening the section closes the page and keeps edits', (
+    tester,
+  ) async {
     var selected = 0;
     final result = await open(tester, onSelect: () => selected++);
     await editName(tester, 'Main passage');
@@ -183,17 +194,23 @@ void main() {
   testWidgets('the open section cannot be opened again', (tester) async {
     await open(tester, isSelected: true, onSelect: () {});
     expect(find.text('Open'), findsNothing);
-    final button = tester.widget<ButtonStyleButton>(find.ancestor(
+    final button = tester.widget<ButtonStyleButton>(
+      find.ancestor(
         of: find.text('Open section'),
-        matching: find.bySubtype<ButtonStyleButton>()));
+        matching: find.bySubtype<ButtonStyleButton>(),
+      ),
+    );
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('exports under the edited name, keeping the page open',
-      (tester) async {
+  testWidgets('exports under the edited name, keeping the page open', (
+    tester,
+  ) async {
     final exports = <(String, ExportFormat)>[];
-    await open(tester,
-        onExport: (name, format) async => exports.add((name, format)));
+    await open(
+      tester,
+      onExport: (name, format) async => exports.add((name, format)),
+    );
     await editName(tester, 'Main passage');
     for (final format in [
       'Therion survey (.th)',
@@ -214,11 +231,9 @@ void main() {
     expect(find.byType(SectionPage), findsOneWidget);
   });
 
-  testWidgets('dismissing the format choice exports nothing',
-      (tester) async {
+  testWidgets('dismissing the format choice exports nothing', (tester) async {
     var exports = 0;
-    await open(tester,
-        onExport: (name, format) async => exports++);
+    await open(tester, onExport: (name, format) async => exports++);
     await tester.tap(find.text('Export'));
     await tester.pumpAndSettle();
     expect(find.text('Export format'), findsOneWidget);
@@ -230,8 +245,7 @@ void main() {
     expect(find.text('Export format'), findsNothing);
   });
 
-  testWidgets('without onExport there are no export buttons',
-      (tester) async {
+  testWidgets('without onExport there are no export buttons', (tester) async {
     await open(tester);
     expect(find.byIcon(Icons.save_alt), findsNothing);
   });
@@ -239,8 +253,11 @@ void main() {
   testWidgets('deleting closes the page and discards edits', (tester) async {
     final result = await open(tester, onDelete: () async => true);
     await editName(tester, 'Main passage');
-    await tester.scrollUntilVisible(find.text('Delete'), 100,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Delete'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 

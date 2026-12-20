@@ -52,14 +52,14 @@ class _SingleCaveRepository implements CaveRepository {
 
   @override
   Future<List<CaveSummary>> listCaves() async => [
-        CaveSummary(
-          id: cave.id,
-          name: cave.name,
-          createdAt: cave.createdAt,
-          modifiedAt: cave.modifiedAt,
-          sectionCount: cave.sections.length,
-        ),
-      ];
+    CaveSummary(
+      id: cave.id,
+      name: cave.name,
+      createdAt: cave.createdAt,
+      modifiedAt: cave.modifiedAt,
+      sectionCount: cave.sections.length,
+    ),
+  ];
 
   @override
   Future<Cave?> getCave(String caveId) async => cave;
@@ -78,65 +78,77 @@ void main() {
   final yesterday = now.subtract(const Duration(days: 1));
 
   Cave caveWith(List<Trip> trips) => Cave(
-        id: 'cave',
-        name: 'Cave',
-        sections: [
-          Section(
-            id: 's',
-            name: 'Section',
-            survey: const Survey(stretches: [], referencePoints: []),
-            createdAt: now,
-            modifiedAt: now,
-          ),
-        ],
-        trips: trips,
+    id: 'cave',
+    name: 'Cave',
+    sections: [
+      Section(
+        id: 's',
+        name: 'Section',
+        survey: const Survey(stretches: [], referencePoints: []),
         createdAt: now,
         modifiedAt: now,
-      );
+      ),
+    ],
+    trips: trips,
+    createdAt: now,
+    modifiedAt: now,
+  );
 
   final oldTrip = Trip(
-      id: 'old', date: yesterday, comment: 'Anna, Ben', createdAt: yesterday);
+    id: 'old',
+    date: yesterday,
+    comment: 'Anna, Ben',
+    createdAt: yesterday,
+  );
 
   /// Pumps the app with [cave] selected; returns the DistoX service. With
   /// [connected], the DistoX is connected before the app is shown, as with
   /// auto-connect.
-  Future<DistoXService> pumpApp(WidgetTester tester, Cave cave,
-      {bool connected = false}) async {
+  Future<DistoXService> pumpApp(
+    WidgetTester tester,
+    Cave cave, {
+    bool connected = false,
+  }) async {
     final settings = SettingsController();
     final distoX = DistoXService(settings, _ConnectingBluetoothAdapter());
     if (connected) {
-      await distoX
-          .connect(const DistoXDevice(name: 'DistoX', address: '00:11'));
+      await distoX.connect(
+        const DistoXDevice(name: 'DistoX', address: '00:11'),
+      );
     }
     final selection = SelectionState()
       ..selectSection(cave, cave.sections.first);
 
-    await tester.pumpWidget(MultiProvider(
-      providers: [
-        ChangeNotifierProvider.value(value: selection),
-        ChangeNotifierProvider.value(value: settings),
-        ChangeNotifierProvider(create: (_) => ViewNavigation()),
-        ChangeNotifierProvider.value(value: distoX),
-        ChangeNotifierProvider.value(value: MeasurementService(settings)),
-        Provider<CaveRepository>.value(value: _SingleCaveRepository(cave)),
-        Provider<SettingsRepository>.value(value: _NoopSettingsRepository()),
-        Provider.value(value: const ScreenDensity(6.3)),
-      ],
-      child: const MyApp(),
-    ));
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: selection),
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider(create: (_) => ViewNavigation()),
+          ChangeNotifierProvider.value(value: distoX),
+          ChangeNotifierProvider.value(value: MeasurementService(settings)),
+          Provider<CaveRepository>.value(value: _SingleCaveRepository(cave)),
+          Provider<SettingsRepository>.value(value: _NoopSettingsRepository()),
+          Provider.value(value: const ScreenDensity(6.3)),
+        ],
+        child: const MyApp(),
+      ),
+    );
     await tester.pumpAndSettle();
     return distoX;
   }
 
   Future<void> connect(WidgetTester tester, DistoXService distoX) async {
-    await distoX
-        .connect(const DistoXDevice(name: 'DistoX', address: '00:11'));
+    await distoX.connect(const DistoXDevice(name: 'DistoX', address: '00:11'));
     await tester.pumpAndSettle();
   }
 
   test('a trip is from a day before only on an earlier calendar day', () {
     final trip = Trip(
-        id: 't', date: DateTime(2026, 10, 8, 23, 59), createdAt: DateTime(2026));
+      id: 't',
+      date: DateTime(2026, 10, 8, 23, 59),
+      createdAt: DateTime(2026),
+    );
     expect(trip.isFromDayBefore(DateTime(2026, 10, 8, 0, 1)), isFalse);
     expect(trip.isFromDayBefore(DateTime(2026, 10, 9, 0, 1)), isTrue);
   });
@@ -157,8 +169,9 @@ void main() {
     expect(find.text('No trip – tap to start one'), findsOneWidget);
   });
 
-  testWidgets('connecting with an old trip asks; keeping it hides the bar',
-      (tester) async {
+  testWidgets('connecting with an old trip asks; keeping it hides the bar', (
+    tester,
+  ) async {
     final distoX = await pumpApp(tester, caveWith([oldTrip]));
     expect(find.textContaining('Old trip: '), findsOneWidget);
 
@@ -172,8 +185,9 @@ void main() {
     expect(find.byType(TripBar), findsNothing);
   });
 
-  testWidgets('a connection made before the app is shown is checked too',
-      (tester) async {
+  testWidgets('a connection made before the app is shown is checked too', (
+    tester,
+  ) async {
     await pumpApp(tester, caveWith([oldTrip]), connected: true);
     expect(find.text('Check the trip'), findsOneWidget);
   });

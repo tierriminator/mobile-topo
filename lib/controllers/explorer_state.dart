@@ -6,15 +6,9 @@ class ExplorerState {
   final List<Cave> caves;
   final ExplorerPath? currentPath;
 
-  const ExplorerState({
-    this.caves = const [],
-    this.currentPath,
-  });
+  const ExplorerState({this.caves = const [], this.currentPath});
 
-  ExplorerState copyWith({
-    List<Cave>? caves,
-    ExplorerPath? currentPath,
-  }) {
+  ExplorerState copyWith({List<Cave>? caves, ExplorerPath? currentPath}) {
     return ExplorerState(
       caves: caves ?? this.caves,
       currentPath: currentPath ?? this.currentPath,
@@ -53,7 +47,9 @@ class ExplorerState {
     }
 
     // Find the section
-    final sections = current is Cave ? current.sections : (current as Area).sections;
+    final sections = current is Cave
+        ? current.sections
+        : (current as Area).sections;
     return sections.where((s) => s.id == currentPath!.sectionId).firstOrNull;
   }
 }

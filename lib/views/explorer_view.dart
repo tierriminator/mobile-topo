@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
+
 import '../controllers/explorer_state.dart';
 import '../controllers/selection_state.dart';
 import '../controllers/settings_controller.dart';
@@ -80,12 +81,14 @@ class ExplorerViewState extends State<ExplorerView> {
     if (sectionSynced && tripsSynced) return;
 
     setState(() {
-      _explorerState = _explorerState.copyWith(caves: [
-        for (final c in _explorerState.caves)
-          c.id == cave.id
-              ? c.replaceSection(section).copyWith(trips: selectedCave.trips)
-              : c,
-      ]);
+      _explorerState = _explorerState.copyWith(
+        caves: [
+          for (final c in _explorerState.caves)
+            c.id == cave.id
+                ? c.replaceSection(section).copyWith(trips: selectedCave.trips)
+                : c,
+        ],
+      );
     });
   }
 
@@ -149,7 +152,11 @@ class ExplorerViewState extends State<ExplorerView> {
     // Check direct sections
     for (final section in cave.sections) {
       if (section.id == sectionId) {
-        return (section, ExplorerPath.cave(cave.id).toSection(section.id), expandIds);
+        return (
+          section,
+          ExplorerPath.cave(cave.id).toSection(section.id),
+          expandIds,
+        );
       }
     }
 
@@ -203,8 +210,9 @@ class ExplorerViewState extends State<ExplorerView> {
   Future<void> _createNewCave() async {
     final l10n = AppLocalizations.of(context)!;
     final repository = context.read<CaveRepository>();
-    final coordinateSystem =
-        context.read<SettingsController>().defaultCoordinateSystem;
+    final coordinateSystem = context
+        .read<SettingsController>()
+        .defaultCoordinateSystem;
     final now = DateTime.now();
 
     final cave = Cave(
@@ -253,8 +261,10 @@ class ExplorerViewState extends State<ExplorerView> {
     final loaded = _loadedSection(cave.id, section.id);
     if (loaded == null || !mounted) return;
     await _openSection(
-        loaded, ExplorerPath.cave(cave.id).toSection(section.id),
-        editName: true);
+      loaded,
+      ExplorerPath.cave(cave.id).toSection(section.id),
+      editName: true,
+    );
   }
 
   /// Imports the PocketTopo files the user picks, each as a new section of
@@ -286,8 +296,10 @@ class ExplorerViewState extends State<ExplorerView> {
       }
 
       final now = DateTime.now();
-      final name =
-          file.name.replaceFirst(RegExp(r'\.top$', caseSensitive: false), '');
+      final name = file.name.replaceFirst(
+        RegExp(r'\.top$', caseSensitive: false),
+        '',
+      );
       final section = Section(
         id: _uuid.v4(),
         name: name.isEmpty ? l10n.explorerNewSection : name,
@@ -322,22 +334,31 @@ class ExplorerViewState extends State<ExplorerView> {
   }
 
   /// Lets the user save [sections] of [cave] under [name] in [format]
-  Future<void> _export(Cave cave, List<Section> sections, String name,
-      ExportFormat format) async {
+  Future<void> _export(
+    Cave cave,
+    List<Section> sections,
+    String name,
+    ExportFormat format,
+  ) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final Uint8List bytes;
     try {
       bytes = switch (format) {
-        ExportFormat.therionSurvey =>
-          utf8.encode(TherionFile.survey(cave, sections, name)),
-        ExportFormat.therionText =>
-          utf8.encode(TherionFile.pocketTopoText(cave, sections)),
+        ExportFormat.therionSurvey => utf8.encode(
+          TherionFile.survey(cave, sections, name),
+        ),
+        ExportFormat.therionText => utf8.encode(
+          TherionFile.pocketTopoText(cave, sections),
+        ),
         ExportFormat.pocketTopo => PocketTopoFile.write(cave, sections),
       };
     } on PocketTopoStationException catch (e) {
-      messenger.showSnackBar(SnackBar(
-          content: Text(l10n.exportPocketTopoStation(e.station.toString()))));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.exportPocketTopoStation(e.station.toString())),
+        ),
+      );
       return;
     }
     final baseName = name.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
@@ -357,7 +378,8 @@ class ExplorerViewState extends State<ExplorerView> {
       );
     } on Exception catch (e) {
       messenger.showSnackBar(
-          SnackBar(content: Text(l10n.exportFailed(e.toString()))));
+        SnackBar(content: Text(l10n.exportFailed(e.toString()))),
+      );
     }
   }
 
@@ -421,10 +443,12 @@ class ExplorerViewState extends State<ExplorerView> {
   /// Shows the trip changes of [cave] here and in the other views
   void _applyTrips(Cave cave) {
     setState(() {
-      _explorerState = _explorerState.copyWith(caves: [
-        for (final c in _explorerState.caves)
-          c.id == cave.id ? c.copyWith(trips: cave.trips) : c,
-      ]);
+      _explorerState = _explorerState.copyWith(
+        caves: [
+          for (final c in _explorerState.caves)
+            c.id == cave.id ? c.copyWith(trips: cave.trips) : c,
+        ],
+      );
     });
     context.read<SelectionState>().updateTrips(cave);
   }
@@ -473,8 +497,12 @@ class ExplorerViewState extends State<ExplorerView> {
     final repository = context.read<CaveRepository>();
     final opened = _caveOfTrip(trip);
     if (opened == null) return;
-    final edited = await editTrip(context, opened, trip,
-        onDelete: () => _deleteTrip(trip));
+    final edited = await editTrip(
+      context,
+      opened,
+      trip,
+      onDelete: () => _deleteTrip(trip),
+    );
     if (edited == null || !mounted) return;
 
     final cave = _caveOfTrip(trip);
@@ -539,9 +567,11 @@ class ExplorerViewState extends State<ExplorerView> {
       modifiedAt: DateTime.now(),
     );
     setState(() {
-      _explorerState = _explorerState.copyWith(caves: [
-        for (final c in _explorerState.caves) c.id == cave.id ? updated : c,
-      ]);
+      _explorerState = _explorerState.copyWith(
+        caves: [
+          for (final c in _explorerState.caves) c.id == cave.id ? updated : c,
+        ],
+      );
     });
     selectionState.updateCoordinateSystem(updated);
     await repository.saveCave(updated);
@@ -556,7 +586,8 @@ class ExplorerViewState extends State<ExplorerView> {
     final sections = cave.allSections;
     final ref = cave.firstReferencePoint;
     final selected = context.read<SelectionState>().selectedSection;
-    final section = sections
+    final section =
+        sections
             .where((s) => s.survey.referencePoints.contains(ref))
             .firstOrNull ??
         sections.where((s) => s.id == selected?.id).firstOrNull ??
@@ -627,8 +658,11 @@ class ExplorerViewState extends State<ExplorerView> {
 
   /// Opens the page of a section, editing the name if [editName] is set,
   /// and saves its changed name and first series
-  Future<void> _openSection(Section section, ExplorerPath path,
-      {bool editName = false}) async {
+  Future<void> _openSection(
+    Section section,
+    ExplorerPath path, {
+    bool editName = false,
+  }) async {
     final repository = context.read<CaveRepository>();
     final selectionState = context.read<SelectionState>();
     final cave = _explorerState.findCave(path.caveId);
@@ -665,10 +699,12 @@ class ExplorerViewState extends State<ExplorerView> {
       if (current == null) return;
       edited = edit(current);
       setState(() {
-        _explorerState = _explorerState.copyWith(caves: [
-          for (final c in _explorerState.caves)
-            c.id == cave.id ? c.replaceSection(edited!) : c,
-        ]);
+        _explorerState = _explorerState.copyWith(
+          caves: [
+            for (final c in _explorerState.caves)
+              c.id == cave.id ? c.replaceSection(edited!) : c,
+          ],
+        );
       });
     }
     await repository.saveSection(cave.id, edited);
@@ -693,8 +729,9 @@ class ExplorerViewState extends State<ExplorerView> {
     if (deleteTrips == null || !mounted) return false;
 
     // The cave may have changed while the dialog was open
-    var updatedCave =
-        (_explorerState.findCave(caveId) ?? cave).removeSection(section.id);
+    var updatedCave = (_explorerState.findCave(caveId) ?? cave).removeSection(
+      section.id,
+    );
     if (deleteTrips) {
       for (final trip in unusedTrips) {
         updatedCave = updatedCave.removeTrip(trip.id);
@@ -783,13 +820,13 @@ class ExplorerViewState extends State<ExplorerView> {
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : _explorerState.caves.isEmpty
-                  ? Center(child: Text(l10n.explorerEmpty))
-                  : ListView(
-                      children: [
-                        for (final cave in _explorerState.caves)
-                          _buildCaveNode(cave),
-                      ],
-                    ),
+              ? Center(child: Text(l10n.explorerEmpty))
+              : ListView(
+                  children: [
+                    for (final cave in _explorerState.caves)
+                      _buildCaveNode(cave),
+                  ],
+                ),
         ),
       ],
     );
@@ -817,18 +854,14 @@ class ExplorerViewState extends State<ExplorerView> {
             tooltip: AppLocalizations.of(context)!.caveOverview,
           ),
         ),
-        if (isExpanded) ...[
-          _buildSectionsNode(cave),
-          _buildTripsNode(cave),
-        ],
+        if (isExpanded) ...[_buildSectionsNode(cave), _buildTripsNode(cave)],
       ],
     );
   }
 
   Widget _buildSectionsNode(Cave cave) {
     final l10n = AppLocalizations.of(context)!;
-    final isExpanded =
-        !_collapsedSectionNodes.contains(_sectionsNodeId(cave));
+    final isExpanded = !_collapsedSectionNodes.contains(_sectionsNodeId(cave));
     final path = ExplorerPath.cave(cave.id);
 
     return Column(
@@ -870,9 +903,9 @@ class ExplorerViewState extends State<ExplorerView> {
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontStyle: FontStyle.italic,
-            ),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontStyle: FontStyle.italic,
+        ),
       ),
     );
   }
@@ -977,7 +1010,11 @@ class ExplorerViewState extends State<ExplorerView> {
     );
   }
 
-  Widget _buildSectionNode(Section section, ExplorerPath parentPath, int depth) {
+  Widget _buildSectionNode(
+    Section section,
+    ExplorerPath parentPath,
+    int depth,
+  ) {
     final path = parentPath.toSection(section.id);
     final isSelected = _explorerState.currentPath?.sectionId == section.id;
 
@@ -1057,16 +1094,17 @@ class ExplorerViewState extends State<ExplorerView> {
                   Text(
                     label,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.normal,
-                        ),
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
                   ),
                   if (subtitle != null)
                     Text(
                       subtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),

@@ -35,8 +35,13 @@ class SideView {
 
       // The start station faces the way the survey leaves it; until a shot
       // is followed from it, it faces right
-      stations[ref.id] =
-          _SideViewStation(0, start.altitude, 0, 1, isUnfollowed: true);
+      stations[ref.id] = _SideViewStation(
+        0,
+        start.altitude,
+        0,
+        1,
+        isUnfollowed: true,
+      );
       final pending = [ref.id];
       while (pending.isNotEmpty) {
         final station = pending.removeLast();
@@ -55,7 +60,8 @@ class SideView {
           final azimuth = shot.from == station
               ? shot.azimut.toDouble()
               : shot.azimut.toDouble() + 180;
-          final horizontal = shot.distance.toDouble() *
+          final horizontal =
+              shot.distance.toDouble() *
               math.cos(shot.inclination.toDouble() * math.pi / 180);
 
           stations[next] = _SideViewStation(
@@ -65,8 +71,12 @@ class SideView {
             facing,
           );
           if (here.isUnfollowed) {
-            stations[station] =
-                _SideViewStation(here.x, here.altitude, azimuth, facing);
+            stations[station] = _SideViewStation(
+              here.x,
+              here.altitude,
+              azimuth,
+              facing,
+            );
           }
           pending.add(next);
         }
@@ -106,8 +116,13 @@ class _SideViewStation {
   /// [azimuth] and [facing] are placeholders
   final bool isUnfollowed;
 
-  const _SideViewStation(this.x, this.altitude, this.azimuth, this.facing,
-      {this.isUnfollowed = false});
+  const _SideViewStation(
+    this.x,
+    this.altitude,
+    this.azimuth,
+    this.facing, {
+    this.isUnfollowed = false,
+  });
 
   Offset get offset => Offset(x, -altitude);
 }

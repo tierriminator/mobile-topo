@@ -16,8 +16,10 @@ class SketchStations {
 
   /// The stations of [survey], ready for computing positions, placed from
   /// [positions] if given, else from the survey's own
-  factory SketchStations.of(Survey survey,
-      [Map<Point, StationPosition>? positions]) {
+  factory SketchStations.of(
+    Survey survey, [
+    Map<Point, StationPosition>? positions,
+  ]) {
     final placed = positions ?? survey.computeStationPositions();
     return SketchStations(
       placed.map((id, p) => MapEntry(id, Offset(p.east, -p.north))),
@@ -34,23 +36,31 @@ class SketchStations {
       _inWorld(section.sideViewSketch, sideView, section);
 
   static Sketch _inWorld(
-          Sketch sketch, Map<Point, Offset> stations, Section section) =>
-      sketch.moved(sketch.originIn(stations, section.survey.distinctStations));
+    Sketch sketch,
+    Map<Point, Offset> stations,
+    Section section,
+  ) => sketch.moved(sketch.originIn(stations, section.survey.distinctStations));
 
   /// [section] with its sketches, given in world coordinates where [outline]
   /// and [sideView] are true, made relative to their anchors
-  Section anchored(Section section,
-          {required bool outline, required bool sideView}) =>
-      section.copyWith(
-        outlineSketch: outline
-            ? section.outlineSketch
-                .relativeTo(this.outline, section.survey.distinctStations)
-            : null,
-        sideViewSketch: sideView
-            ? section.sideViewSketch
-                .relativeTo(this.sideView, section.survey.distinctStations)
-            : null,
-      );
+  Section anchored(
+    Section section, {
+    required bool outline,
+    required bool sideView,
+  }) => section.copyWith(
+    outlineSketch: outline
+        ? section.outlineSketch.relativeTo(
+            this.outline,
+            section.survey.distinctStations,
+          )
+        : null,
+    sideViewSketch: sideView
+        ? section.sideViewSketch.relativeTo(
+            this.sideView,
+            section.survey.distinctStations,
+          )
+        : null,
+  );
 
   /// [after], which is [before] of [cave] with its survey changed, with its
   /// sketches following the change of their anchor stations: a renamed
@@ -65,11 +75,14 @@ class SketchStations {
 
     // Positions are computed only if an anchor is gone
     late final stationsBefore = SketchStations.of(cave.combinedSurvey);
-    late final stationsAfter =
-        SketchStations.of(cave.replaceSection(after).combinedSurvey);
+    late final stationsAfter = SketchStations.of(
+      cave.replaceSection(after).combinedSurvey,
+    );
 
     Sketch follow(
-        Sketch sketch, Map<Point, Offset> Function(SketchStations) view) {
+      Sketch sketch,
+      Map<Point, Offset> Function(SketchStations) view,
+    ) {
       final anchor = sketch.anchor;
       if (anchor == null) return sketch;
       if (renamed[anchor] case final renamedTo?) {
