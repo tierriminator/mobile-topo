@@ -321,6 +321,44 @@ void main() {
       expect(data.single.distance, 7);
       expect(find.byType(TextField), findsNothing);
     });
+
+    testWidgets('dragging outside the cell keeps editing it', (tester) async {
+      final data = await pumpEditableTable(tester);
+
+      await tester.tap(find.text('5.00'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '7');
+      await tester.drag(find.text('90'), const Offset(0, -100));
+      await tester.pumpAndSettle();
+
+      expect(data.single.distance, 5);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, '7');
+      expect(field.focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets(
+        'a click arriving at once still edits the cell clicked',
+        (tester) async {
+      final data = await pumpEditableTable(tester);
+
+      await tester.tap(find.text('5.00'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '7');
+      // Down and up in one go, as in one pointer data packet, with no
+      // microtask break in between
+      final position = tester.getCenter(find.text('90'));
+      tester.binding.handlePointerEvent(
+          PointerDownEvent(pointer: 99, position: position));
+      tester.binding
+          .handlePointerEvent(PointerUpEvent(pointer: 99, position: position));
+      await tester.pumpAndSettle();
+
+      expect(data.single.distance, 7);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, '90');
+      expect(field.focusNode!.hasFocus, isTrue);
+    });
   });
 
   group('large tables', () {
