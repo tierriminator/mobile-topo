@@ -262,6 +262,10 @@ class _SketchViewState extends State<SketchView> {
   /// coordinates
   Map<Point, Offset> get _stationPositions => _drawing.stations;
 
+  /// The stations whose markers the last frame drew; zoomed out, crowded
+  /// ones are left out
+  final Set<Point> _drawnStations = {};
+
   /// Where all stations of the cave appear in the current view
   Map<Point, Offset> get _viewStations => _viewMode == SketchViewMode.outline
       ? _sketchStations.outline
@@ -301,7 +305,8 @@ class _SketchViewState extends State<SketchView> {
       return;
     }
     final tapped = stationAt(
-        _stationPositions, details.localPosition, _transform, _canvasSize);
+        _stationPositions, details.localPosition, _transform, _canvasSize,
+        drawn: _drawnStations);
     setState(() => _selectedStation = tapped);
   }
 
@@ -346,7 +351,8 @@ class _SketchViewState extends State<SketchView> {
   Future<void> _openStationMenu(
       Offset localPosition, Offset globalPosition) async {
     final station =
-        stationAt(_stationPositions, localPosition, _transform, _canvasSize);
+        stationAt(_stationPositions, localPosition, _transform, _canvasSize,
+            drawn: _drawnStations);
     final survey = context.read<SelectionState>().selectedSection?.survey;
     if (station == null || survey == null) return;
 
@@ -778,6 +784,7 @@ class _SketchViewState extends State<SketchView> {
                                       ? _outlineRestDrawing
                                       : null,
                                   selectedStation: _selectedStation,
+                                  drawnStations: _drawnStations,
                                   sketch: _currentSketch,
                                   sketchOrigin: _sketchOrigin,
                                   crossSections: _crossSectionDrawings,
@@ -952,6 +959,10 @@ class _SketchPainter extends CustomPainter {
   final _SurveyDrawing? background;
 
   final Point? selectedStation;
+
+  /// Filled with the stations whose markers are drawn
+  final Set<Point> drawnStations;
+
   final Sketch sketch;
 
   /// Where the positions of [sketch] and [currentStroke] start from in
@@ -968,6 +979,7 @@ class _SketchPainter extends CustomPainter {
     required this.drawing,
     this.background,
     this.selectedStation,
+    required this.drawnStations,
     required this.sketch,
     this.sketchOrigin = Offset.zero,
     this.crossSections = const [],
@@ -1000,10 +1012,13 @@ class _SketchPainter extends CustomPainter {
     }
   }
 
+  /// Draws the shots and splays of [drawing] and adds its stations to
+  /// [markers], drawn once all shots are
   void _drawSurvey(
     Canvas canvas,
     Size size,
-    _SurveyDrawing drawing, {
+    _SurveyDrawing drawing,
+    StationMarkers markers, {
     required Color color,
     required Color splayColor,
   }) {
@@ -1027,16 +1042,13 @@ class _SketchPainter extends CustomPainter {
         ..strokeWidth = 1.5,
     );
 
-    paintStations(
-      canvas,
-      size,
+    markers.add(
       [
         for (final MapEntry(key: station, value: position)
             in drawing.stations.entries)
           (station, _worldToScreen(position, size)),
       ],
       color: color,
-      selected: selectedStation,
       radius: 3,
     );
   }
@@ -1046,12 +1058,15 @@ class _SketchPainter extends CustomPainter {
     if (gridSpacing case final spacing?) _drawGrid(canvas, size, spacing);
 
     // The rest of the cave in black, as in the map view
+    final markers = StationMarkers(size,
+        selected: selectedStation, drawn: drawnStations);
     if (background case final background?) {
-      _drawSurvey(canvas, size, background,
+      _drawSurvey(canvas, size, background, markers,
           color: Colors.black, splayColor: Colors.grey);
     }
-    _drawSurvey(canvas, size, drawing,
+    _drawSurvey(canvas, size, drawing, markers,
         color: Colors.red, splayColor: Colors.orange);
+    markers.paint(canvas);
 
     final crossSectionPaint = Paint()
       ..color = Colors.orange

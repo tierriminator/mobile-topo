@@ -49,6 +49,10 @@ class _MapViewState extends State<MapView> {
   /// The stations drawn: of equivalent stations, only the first
   Set<Point> _shownStations = {};
 
+  /// The stations whose markers the last frame drew; zoomed out, crowded
+  /// ones are left out
+  final Set<Point> _drawnStations = {};
+
   ViewTransform _transform = const ViewTransform();
 
   // Focal point and scale of the last update of a pan or pinch gesture,
@@ -207,6 +211,7 @@ class _MapViewState extends State<MapView> {
         localPosition,
         _transform,
         _canvasSize,
+        drawn: _drawnStations,
       );
 
   void _handleTapUp(TapUpDetails details) {
@@ -348,6 +353,7 @@ class _MapViewState extends State<MapView> {
                                   sectionStations: _sectionStationPositions,
                                   transform: _transform,
                                   selectedStation: _selectedStation,
+                                  drawnStations: _drawnStations,
                                 ),
                                 size: Size.infinite,
                               ),
@@ -395,12 +401,16 @@ class _MapPainter extends CustomPainter {
   final ViewTransform transform;
   final Point? selectedStation;
 
+  /// Filled with the stations whose markers are drawn
+  final Set<Point> drawnStations;
+
   _MapPainter({
     required this.caveShots,
     required this.sectionShots,
     required this.caveStations,
     required this.sectionStations,
     required this.transform,
+    required this.drawnStations,
     this.selectedStation,
   });
 
@@ -421,19 +431,12 @@ class _MapPainter extends CustomPainter {
     );
   }
 
-  void _drawStations(Canvas canvas, Size size, List<(Point, Offset)> stations,
-      Color color) {
-    paintStations(
-      canvas,
-      size,
+  List<(Point, Offset)> _onScreen(
+          List<(Point, Offset)> stations, Size size) =>
       [
         for (final (station, position) in stations)
           (station, transform.worldToScreen(position, size)),
-      ],
-      color: color,
-      selected: selectedStation,
-    );
-  }
+      ];
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -442,8 +445,10 @@ class _MapPainter extends CustomPainter {
     _drawShots(canvas, size, sectionShots, Colors.red);
 
     // Draw stations, again with the section's stations on top
-    _drawStations(canvas, size, caveStations, Colors.black);
-    _drawStations(canvas, size, sectionStations, Colors.red);
+    (StationMarkers(size, selected: selectedStation, drawn: drawnStations)
+          ..add(_onScreen(caveStations, size), color: Colors.black)
+          ..add(_onScreen(sectionStations, size), color: Colors.red))
+        .paint(canvas);
   }
 
   @override
