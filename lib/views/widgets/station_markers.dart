@@ -14,15 +14,28 @@ import 'view_transform.dart';
 /// How close a tap must be to a station to select it, in pixels
 const _tapRadius = 20.0;
 
-/// The station within tapping distance of [tap], given the stations' world
-/// [positions], or null if none is near
+/// The station within tapping distance of [tap] nearest to it, given the
+/// stations' world [positions], or null if none is near. Stations in
+/// [drawn], those [StationMarkers] last drew, come first, so a station left
+/// out under another's dot does not take the taps meant for that one.
 Point? stationAt(Map<Point, Offset> positions, Offset tap,
-    ViewTransform transform, Size size) {
-  for (final entry in positions.entries) {
-    final screenPos = transform.worldToScreen(entry.value, size);
-    if ((screenPos - tap).distance < _tapRadius) return entry.key;
+    ViewTransform transform, Size size,
+    {Set<Point>? drawn}) {
+  Point? nearest;
+  var nearestDistance = _tapRadius;
+  var nearestDrawn = false;
+  for (final MapEntry(key: station, value: position) in positions.entries) {
+    final distance = (transform.worldToScreen(position, size) - tap).distance;
+    if (distance >= _tapRadius) continue;
+    final isDrawn = drawn?.contains(station) ?? true;
+    if (nearestDrawn && !isDrawn) continue;
+    if ((isDrawn && !nearestDrawn) || distance < nearestDistance) {
+      nearest = station;
+      nearestDistance = distance;
+      nearestDrawn = isDrawn;
+    }
   }
-  return null;
+  return nearest;
 }
 
 /// Where a station's ID is drawn, relative to the station
@@ -87,17 +100,19 @@ const _dotGap = 2.0;
 /// stations crowd together, so a station whose dot would overlap one
 /// already drawn is left out, as is an ID that would overlap another. The
 /// stations added last are drawn on top and so take precedence, the
-/// selected station before all others.
+/// selected station before all others. The stations whose dots are drawn
+/// are put into [drawn], for [stationAt].
 class StationMarkers {
   final Size size;
   final Point? selected;
+  final Set<Point>? drawn;
   final _groups = <({
     List<(Point, Offset)> stations,
     Color color,
     double radius,
   })>[];
 
-  StationMarkers(this.size, {this.selected});
+  StationMarkers(this.size, {this.selected, this.drawn});
 
   /// Adds [stations] drawn with dots of [radius] in [color]
   void add(Iterable<(Point, Offset)> stations,
@@ -111,6 +126,7 @@ class StationMarkers {
     final area = (Offset.zero & size).inflate(_labelReach);
     final dots = _Occupied();
     final labels = _Occupied();
+    drawn?.clear();
 
     // The selected station from the topmost group it is in
     final selectedGroup = _groups.lastIndexWhere(
@@ -121,6 +137,7 @@ class StationMarkers {
       final position =
           group.stations.firstWhere((station) => station.$1 == selected).$2;
       selectedMarker = (position, group.color, group.radius);
+      drawn?.add(selected!);
       dots.add(Rect.fromCircle(center: position, radius: group.radius + 2));
       labels.add(position + _labelOffset & _label(selected!, true).size);
     }
@@ -136,6 +153,7 @@ class StationMarkers {
         if (dots.overlaps(dot)) continue;
         dots.add(dot);
         shownDots[g].add(position);
+        drawn?.add(id);
         final label = position + _labelOffset & _label(id, false).size;
         if (labels.overlaps(label)) continue;
         labels.add(label);

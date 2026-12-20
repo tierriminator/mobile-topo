@@ -6,17 +6,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mobile_topo/models/survey.dart';
 import 'package:mobile_topo/views/widgets/station_markers.dart';
+import 'package:mobile_topo/views/widgets/view_transform.dart';
 
-/// Paints the stations of [groups], given with their colour, as markers
+/// Paints the stations of [groups], given with their colour, as markers,
+/// putting those drawn into [drawn]
 class _MarkersPainter extends CustomPainter {
   final List<(List<(Point, Offset)>, Color)> groups;
   final Point? selected;
+  final Set<Point>? drawn;
 
-  _MarkersPainter(this.groups, {this.selected});
+  _MarkersPainter(this.groups, {this.selected, this.drawn});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final markers = StationMarkers(size, selected: selected);
+    final markers = StationMarkers(size, selected: selected, drawn: drawn);
     for (final (stations, color) in groups) {
       markers.add(stations, color: color);
     }
@@ -31,9 +34,9 @@ class _MarkersPainter extends CustomPainter {
 /// and the number of station IDs
 Future<(Map<int, int>, int)> _paint(WidgetTester tester,
     List<(List<(Point, Offset)>, Color)> groups,
-    {Point? selected}) async {
+    {Point? selected, Set<Point>? drawn}) async {
   await tester.pumpWidget(CustomPaint(
-    painter: _MarkersPainter(groups, selected: selected),
+    painter: _MarkersPainter(groups, selected: selected, drawn: drawn),
     size: const Size(400, 300),
   ));
   final dots = <int, int>{};
@@ -112,5 +115,53 @@ void main() {
     expect(dotsOf(dots, black), 0);
     expect(dotsOf(dots, red), 0);
     expect(labels, 1);
+  });
+
+  testWidgets('the stations drawn are recorded', (tester) async {
+    // Left over from an earlier frame
+    final drawn = {const Point(9, 9)};
+    await _paint(tester, [
+      ([(const Point(1, 0), const Offset(100, 100)),
+        (const Point(1, 1), const Offset(200, 100))], black),
+      ([(const Point(2, 0), const Offset(101, 100))], red),
+    ], selected: const Point(1, 1), drawn: drawn);
+    expect(drawn, {const Point(2, 0), const Point(1, 1)});
+  });
+
+  group('stationAt', () {
+    const size = Size(400, 300);
+    // Screen positions equal world positions
+    final transform = ViewTransform(scale: 1, offset: -size.center(Offset.zero));
+    // Two stations crowded together, of which the second is drawn
+    final positions = {
+      const Point(1, 0): const Offset(100, 100),
+      const Point(2, 0): const Offset(103, 100),
+    };
+
+    test('takes a station drawn over one left out', () {
+      expect(
+          stationAt(positions, const Offset(101, 100), transform, size,
+              drawn: {const Point(2, 0)}),
+          const Point(2, 0));
+    });
+
+    test('takes the nearest station', () {
+      expect(stationAt(positions, const Offset(103, 100), transform, size),
+          const Point(2, 0));
+      expect(stationAt(positions, const Offset(100, 100), transform, size),
+          const Point(1, 0));
+    });
+
+    test('takes a station left out when none drawn is near', () {
+      expect(
+          stationAt(positions, const Offset(90, 100), transform, size,
+              drawn: {}),
+          const Point(1, 0));
+    });
+
+    test('takes no station far from the tap', () {
+      expect(stationAt(positions, const Offset(200, 200), transform, size),
+          isNull);
+    });
   });
 }

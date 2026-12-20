@@ -48,6 +48,10 @@ class _MapViewState extends State<MapView> {
   /// The stations drawn: of equivalent stations, only the first
   Set<Point> _shownStations = {};
 
+  /// The stations whose markers the last frame drew; zoomed out, crowded
+  /// ones are left out
+  final Set<Point> _drawnStations = {};
+
   ViewTransform _transform = const ViewTransform();
 
   // Transform and focal point at the start of a pan or pinch gesture
@@ -195,6 +199,7 @@ class _MapViewState extends State<MapView> {
         localPosition,
         _transform,
         _canvasSize,
+        drawn: _drawnStations,
       );
 
   void _handleTapUp(TapUpDetails details) {
@@ -334,6 +339,7 @@ class _MapViewState extends State<MapView> {
                               sectionStations: _sectionStationPositions,
                               transform: _transform,
                               selectedStation: _selectedStation,
+                              drawnStations: _drawnStations,
                             ),
                             size: Size.infinite,
                           ),
@@ -371,12 +377,16 @@ class _MapPainter extends CustomPainter {
   final ViewTransform transform;
   final Point? selectedStation;
 
+  /// Filled with the stations whose markers are drawn
+  final Set<Point> drawnStations;
+
   _MapPainter({
     required this.caveShots,
     required this.sectionShots,
     required this.caveStations,
     required this.sectionStations,
     required this.transform,
+    required this.drawnStations,
     this.selectedStation,
   });
 
@@ -411,7 +421,7 @@ class _MapPainter extends CustomPainter {
     _drawShots(canvas, size, sectionShots, Colors.red);
 
     // Draw stations, again with the section's stations on top
-    (StationMarkers(size, selected: selectedStation)
+    (StationMarkers(size, selected: selectedStation, drawn: drawnStations)
           ..add(_onScreen(caveStations, size), color: Colors.black)
           ..add(_onScreen(sectionStations, size), color: Colors.red))
         .paint(canvas);
