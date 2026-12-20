@@ -32,7 +32,7 @@ class AndroidBluetoothAdapter implements BluetoothAdapter {
   @override
   Future<bool> requestEnable() async {
     // Android 12+ needs BLUETOOTH_CONNECT to ask for Bluetooth to be enabled.
-    if (!await BluetoothChannel.instance.ensurePermissions()) return false;
+    if (!await BluetoothChannel.instance.ensureEnablePermission()) return false;
     return BluetoothChannel.instance.requestEnable();
   }
 

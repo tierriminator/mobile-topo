@@ -9,8 +9,9 @@ import 'package:flutter/services.dart';
 /// `macos/Runner/BluetoothPlugin.swift` (IOBluetooth) and
 /// `android/.../BluetoothPlugin.kt` (BluetoothSocket).
 ///
-/// [requestEnable] and [ensurePermissions] are only implemented on Android;
-/// on macOS they resolve to the current adapter power state.
+/// [requestEnable], [ensurePermissions] and [ensureEnablePermission] are only
+/// implemented on Android; on macOS they resolve to the current adapter power
+/// state.
 class BluetoothChannel {
   static const MethodChannel _channel = MethodChannel('mobile_topo/bluetooth');
   static const EventChannel _dataChannel =
@@ -125,6 +126,23 @@ class BluetoothChannel {
   Future<bool> ensurePermissions() async {
     try {
       final result = await _channel.invokeMethod<bool>('ensurePermissions');
+      return result ?? false;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException catch (e) {
+      debugPrint('Permission request failed: $e');
+      return false;
+    }
+  }
+
+  /// Request the permission needed to ask for Bluetooth to be enabled
+  /// (BLUETOOTH_CONNECT on Android 12+).
+  ///
+  /// Returns true on platforms and Android versions that need none.
+  Future<bool> ensureEnablePermission() async {
+    try {
+      final result =
+          await _channel.invokeMethod<bool>('ensureEnablePermission');
       return result ?? false;
     } on MissingPluginException {
       return true;

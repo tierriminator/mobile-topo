@@ -24,6 +24,7 @@ void main() {
       calls.add(call.method);
       switch (call.method) {
         case 'ensurePermissions':
+        case 'ensureEnablePermission':
           return permitted;
         case 'isPoweredOn':
           return poweredOn;
@@ -40,15 +41,15 @@ void main() {
   });
 
   group('AndroidBluetoothAdapter', () {
-    test('asks for the permissions before asking to enable Bluetooth',
+    test('asks for the permission before asking to enable Bluetooth',
         () async {
       final enabled = await AndroidBluetoothAdapter().requestEnable();
 
       expect(enabled, isTrue);
-      expect(calls, ['ensurePermissions', 'requestEnable']);
+      expect(calls, ['ensureEnablePermission', 'requestEnable']);
     });
 
-    test('does not ask to enable Bluetooth without the permissions', () async {
+    test('does not ask to enable Bluetooth without the permission', () async {
       permitted = false;
 
       final enabled = await AndroidBluetoothAdapter().requestEnable();
