@@ -11,6 +11,7 @@ import '../services/screen_density.dart';
 import 'widgets/station_markers.dart';
 import 'widgets/survey_key.dart';
 import 'widgets/view_transform.dart';
+import 'widgets/zoom_buttons.dart';
 
 class MapView extends StatefulWidget {
   const MapView({super.key});
@@ -50,9 +51,11 @@ class _MapViewState extends State<MapView> {
 
   ViewTransform _transform = const ViewTransform();
 
-  // Transform and focal point at the start of a pan or pinch gesture
-  ViewTransform _gestureStart = const ViewTransform();
+  // Focal point and scale of the last update of a pan or pinch gesture,
+  // which moves the transform on from there, so zooming with the buttons
+  // during the gesture holds
   Offset _gestureFocalPoint = Offset.zero;
+  double _gestureScale = 1;
 
   // Selected station
   Point? _selectedStation;
@@ -173,21 +176,30 @@ class _MapViewState extends State<MapView> {
   }
 
   void _onScaleStart(ScaleStartDetails details) {
-    _gestureStart = _transform;
     _gestureFocalPoint = details.localFocalPoint;
+    _gestureScale = 1;
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
+    // Fingers pinched onto one point keep the scale
+    final scale = details.scale > 0 ? details.scale : _gestureScale;
     setState(() {
-      _transform = _gestureStart.pinched(_gestureFocalPoint,
-          details.localFocalPoint, details.scale, _canvasSize);
+      _transform = _transform.pinched(_gestureFocalPoint,
+          details.localFocalPoint, scale / _gestureScale, _canvasSize);
     });
+    _gestureFocalPoint = details.localFocalPoint;
+    _gestureScale = scale;
   }
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is PointerScrollEvent) {
       setState(() => _transform = _transform.scrolled(event, _canvasSize));
     }
+  }
+
+  void _zoom(double factor) {
+    setState(
+        () => _transform = _transform.zoomedAtCenter(_canvasSize, factor));
   }
 
   Point? _stationAt(Offset localPosition) => stationAt(
@@ -315,30 +327,42 @@ class _MapViewState extends State<MapView> {
               : LayoutBuilder(
                   builder: (context, constraints) {
                     _canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
-                    return Listener(
-                      onPointerSignal: _onPointerSignal,
-                      child: GestureDetector(
-                        onScaleStart: _onScaleStart,
-                        onScaleUpdate: _onScaleUpdate,
-                        onTapUp: _handleTapUp,
-                        onLongPressStart: (d) =>
-                            _openStationMenu(d.localPosition, d.globalPosition),
-                        onSecondaryTapUp: (d) =>
-                            _openStationMenu(d.localPosition, d.globalPosition),
-                        child: ClipRect(
-                          child: CustomPaint(
-                            painter: _MapPainter(
-                              caveShots: _caveShots,
-                              sectionShots: _sectionShots,
-                              caveStations: _caveStations,
-                              sectionStations: _sectionStationPositions,
-                              transform: _transform,
-                              selectedStation: _selectedStation,
+                    return Stack(
+                      children: [
+                        Listener(
+                          onPointerSignal: _onPointerSignal,
+                          child: GestureDetector(
+                            onScaleStart: _onScaleStart,
+                            onScaleUpdate: _onScaleUpdate,
+                            onTapUp: _handleTapUp,
+                            onLongPressStart: (d) => _openStationMenu(
+                                d.localPosition, d.globalPosition),
+                            onSecondaryTapUp: (d) => _openStationMenu(
+                                d.localPosition, d.globalPosition),
+                            child: ClipRect(
+                              child: CustomPaint(
+                                painter: _MapPainter(
+                                  caveShots: _caveShots,
+                                  sectionShots: _sectionShots,
+                                  caveStations: _caveStations,
+                                  sectionStations: _sectionStationPositions,
+                                  transform: _transform,
+                                  selectedStation: _selectedStation,
+                                ),
+                                size: Size.infinite,
+                              ),
                             ),
-                            size: Size.infinite,
                           ),
                         ),
-                      ),
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: ZoomButtons(
+                            onZoomIn: () => _zoom(zoomButtonStep),
+                            onZoomOut: () => _zoom(1 / zoomButtonStep),
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),

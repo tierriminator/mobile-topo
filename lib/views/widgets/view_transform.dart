@@ -24,9 +24,9 @@ class ViewTransform {
   Offset screenToWorld(Offset screen, Size size) =>
       (screen - size.center(Offset.zero) - offset) / scale;
 
-  /// The transform a pinch or pan gesture that started on this transform
-  /// leads to: zoomed by [gestureScale] around [startFocalPoint], with the
-  /// world point there following the fingers to [focalPoint]
+  /// The transform a pinch or pan gesture leads to from this one: zoomed by
+  /// [gestureScale] around [startFocalPoint], with the world point there
+  /// following the fingers to [focalPoint]
   ViewTransform pinched(Offset startFocalPoint, Offset focalPoint,
       double gestureScale, Size size) {
     final zoomed = zoomedAt(startFocalPoint, size, gestureScale);
@@ -48,6 +48,11 @@ class ViewTransform {
       offset: fromCenter - (fromCenter - offset) * (newScale / scale),
     );
   }
+
+  /// Zoomed by [factor], keeping the world point in the canvas centre in
+  /// place, as by the zoom buttons
+  ViewTransform zoomedAtCenter(Size size, double factor) =>
+      zoomedAt(size.center(Offset.zero), size, factor);
 
   /// Zoomed by one mouse wheel step towards the cursor
   ViewTransform scrolled(PointerScrollEvent event, Size size) => zoomedAt(
