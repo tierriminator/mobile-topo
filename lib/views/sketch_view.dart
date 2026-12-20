@@ -20,6 +20,7 @@ import '../services/screen_density.dart';
 import 'widgets/station_markers.dart';
 import 'widgets/survey_key.dart';
 import 'widgets/view_transform.dart';
+import 'widgets/zoom_buttons.dart';
 
 enum SketchViewMode { outline, sideView }
 
@@ -78,9 +79,11 @@ class _SketchViewState extends State<SketchView> {
   ViewTransform _outlineTransform = const ViewTransform();
   ViewTransform _sideViewTransform = const ViewTransform();
 
-  // Transform and focal point at the start of a pan or pinch gesture
-  ViewTransform _gestureStart = const ViewTransform();
+  // Focal point and scale of the last update of a pan or pinch gesture,
+  // which moves the transform on from there, so zooming with the buttons
+  // during the gesture holds
   Offset _gestureFocalPoint = Offset.zero;
+  double _gestureScale = 1;
 
   Size _canvasSize = Size.zero;
 
@@ -451,8 +454,8 @@ class _SketchViewState extends State<SketchView> {
       _viewMode == SketchViewMode.outline ? _outlineHistory : _sideViewHistory;
 
   void _onScaleStart(ScaleStartDetails details) {
-    _gestureStart = _transform;
     _gestureFocalPoint = details.localFocalPoint;
+    _gestureScale = 1;
 
     if (details.pointerCount == 1) {
       if (_sketchMode == SketchMode.draw) {
@@ -472,6 +475,8 @@ class _SketchViewState extends State<SketchView> {
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
+    // Fingers pinched onto one point keep the scale
+    final scale = details.scale > 0 ? details.scale : _gestureScale;
     if (_sketchMode == SketchMode.draw && details.pointerCount == 1 && _currentStroke != null) {
       final position = _screenToSketch(details.localFocalPoint);
       setState(() {
@@ -481,16 +486,26 @@ class _SketchViewState extends State<SketchView> {
       _eraseAt(details.localFocalPoint);
     } else if (_sketchMode == SketchMode.move || details.pointerCount > 1) {
       setState(() {
-        _transform = _gestureStart.pinched(_gestureFocalPoint,
-            details.localFocalPoint, details.scale, _canvasSize);
+        _transform = _transform.pinched(_gestureFocalPoint,
+            details.localFocalPoint, scale / _gestureScale, _canvasSize);
       });
     }
+    _gestureFocalPoint = details.localFocalPoint;
+    _gestureScale = scale;
   }
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is PointerScrollEvent) {
       setState(() => _transform = _transform.scrolled(event, _canvasSize));
     }
+  }
+
+  void _zoom(double factor) {
+    // A stroke being drawn ends here: its next point would be under the new
+    // transform, running a line across the sketch
+    _finishStroke();
+    setState(
+        () => _transform = _transform.zoomedAtCenter(_canvasSize, factor));
   }
 
   void _eraseAt(Offset screenPos) {
@@ -504,7 +519,10 @@ class _SketchViewState extends State<SketchView> {
     }
   }
 
-  void _onScaleEnd(ScaleEndDetails details) {
+  void _onScaleEnd(ScaleEndDetails details) => _finishStroke();
+
+  /// Adds the stroke being drawn to the sketch
+  void _finishStroke() {
     if (_currentStroke != null) {
       setState(() {
         _currentSketch = _anchoredSketch.addStroke(_currentStroke!);
@@ -737,44 +755,58 @@ class _SketchViewState extends State<SketchView> {
               : LayoutBuilder(
                   builder: (context, constraints) {
                     _canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
-                    return Listener(
-                      onPointerSignal: _onPointerSignal,
-                      child: GestureDetector(
-                        onScaleStart: _onScaleStart,
-                        onScaleUpdate: _onScaleUpdate,
-                        onScaleEnd: _onScaleEnd,
-                        // Stations are tapped and their menu opened only in
-                        // move mode, as in PocketTopo
-                        onTapUp: _sketchMode == SketchMode.move ? _onTapUp : null,
-                        onLongPressStart: _sketchMode == SketchMode.move
-                            ? (d) => _openStationMenu(
-                                d.localPosition, d.globalPosition)
-                            : null,
-                        onSecondaryTapUp: _sketchMode == SketchMode.move
-                            ? (d) => _openStationMenu(
-                                d.localPosition, d.globalPosition)
-                            : null,
-                        child: ClipRect(
-                          child: CustomPaint(
-                            painter: _SketchPainter(
-                              drawing: _drawing,
-                              background: _showAll &&
-                                      _viewMode == SketchViewMode.outline
-                                  ? _outlineRestDrawing
-                                  : null,
-                              selectedStation: _selectedStation,
-                              drawnStations: _drawnStations,
-                              sketch: _currentSketch,
-                              sketchOrigin: _sketchOrigin,
-                              crossSections: _crossSectionDrawings,
-                              currentStroke: _currentStroke,
-                              transform: _transform,
-                              gridSpacing: _gridSpacing(settings, pixelsPerMm),
+                    return Stack(
+                      children: [
+                        Listener(
+                          onPointerSignal: _onPointerSignal,
+                          child: GestureDetector(
+                            onScaleStart: _onScaleStart,
+                            onScaleUpdate: _onScaleUpdate,
+                            onScaleEnd: _onScaleEnd,
+                            // Stations are tapped and their menu opened only
+                            // in move mode, as in PocketTopo
+                            onTapUp:
+                                _sketchMode == SketchMode.move ? _onTapUp : null,
+                            onLongPressStart: _sketchMode == SketchMode.move
+                                ? (d) => _openStationMenu(
+                                    d.localPosition, d.globalPosition)
+                                : null,
+                            onSecondaryTapUp: _sketchMode == SketchMode.move
+                                ? (d) => _openStationMenu(
+                                    d.localPosition, d.globalPosition)
+                                : null,
+                            child: ClipRect(
+                              child: CustomPaint(
+                                painter: _SketchPainter(
+                                  drawing: _drawing,
+                                  background: _showAll &&
+                                          _viewMode == SketchViewMode.outline
+                                      ? _outlineRestDrawing
+                                      : null,
+                                  selectedStation: _selectedStation,
+                                  drawnStations: _drawnStations,
+                                  sketch: _currentSketch,
+                                  sketchOrigin: _sketchOrigin,
+                                  crossSections: _crossSectionDrawings,
+                                  currentStroke: _currentStroke,
+                                  transform: _transform,
+                                  gridSpacing:
+                                      _gridSpacing(settings, pixelsPerMm),
+                                ),
+                                size: Size.infinite,
+                              ),
                             ),
-                            size: Size.infinite,
                           ),
                         ),
-                      ),
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: ZoomButtons(
+                            onZoomIn: () => _zoom(zoomButtonStep),
+                            onZoomOut: () => _zoom(1 / zoomButtonStep),
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
