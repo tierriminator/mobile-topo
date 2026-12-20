@@ -342,6 +342,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wie PocketTopo ihn exportiert, damit xtherion ihn mit den Skizzen importiert';
 
   @override
+  String get exportPocketTopo => 'PocketTopo (.top)';
+
+  @override
+  String get exportPocketTopoHelp =>
+      'Datendatei, die PocketTopo öffnet, mit den Skizzen';
+
+  @override
+  String exportPocketTopoStation(String station) {
+    return 'PocketTopo kann den Messpunkt $station nicht speichern: Es nimmt ganze Zahlen, Gangnummern bis 32767 und Punktnummern bis 65535';
+  }
+
+  @override
   String get sectionLength => 'Vermessene Länge';
 
   @override
@@ -352,6 +364,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sectionTrips => 'Touren';
+
+  @override
+  String get sectionFirstSeries => 'Erste Gang-ID';
+
+  @override
+  String get sectionFirstSeriesInfo => 'Über die erste Gang-ID';
+
+  @override
+  String get sectionFirstSeriesHelp =>
+      '«Hier starten» gibt einem neuen Gang dieses Abschnitts die nächste in der Höhle freie ID, ab dieser oder ab der nach der höchsten Gang-ID des Abschnitts. Ist das Feld leer, folgen neue Gänge auf die höchste Gang-ID der Höhle.';
 
   @override
   String get explorerDeleteCaveTitle => 'Höhle löschen';

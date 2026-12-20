@@ -19,8 +19,8 @@ enum CrossSectionKind {
 class CrossSection {
   final Point station;
 
-  /// Where the copy of the station is drawn, in the sketch's world
-  /// coordinates
+  /// Where the copy of the station is drawn, relative to the anchor of its
+  /// sketch
   final Offset position;
   final CrossSectionKind kind;
 
@@ -29,6 +29,10 @@ class CrossSection {
     required this.position,
     required this.kind,
   });
+
+  /// This cross section moved by [offset]
+  CrossSection moved(Offset offset) =>
+      CrossSection(station: station, position: position + offset, kind: kind);
 
   /// Where the ends of [splays] appear in this cross section. A vertical
   /// cross section looks along the passage, which runs towards [azimuth] in

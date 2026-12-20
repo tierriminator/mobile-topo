@@ -260,6 +260,107 @@ void main() {
     });
   });
 
+  group('editing', () {
+    /// Shows a 5 m shot at 90° in edit mode, updated as the data view does,
+    /// with a text above the table to tap outside of it
+    Future<List<MeasuredDistance>> pumpEditableTable(
+        WidgetTester tester) async {
+      final data = [const MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0)];
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => Column(
+                children: [
+                  const Text('Outside'),
+                  Expanded(
+                    child: StretchesTable(
+                      data: List.of(data),
+                      editMode: true,
+                      onUpdate: (index, stretch) =>
+                          setState(() => data[index] = stretch),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      return data;
+    }
+
+    testWidgets('tapping another cell applies the edit and edits that cell',
+        (tester) async {
+      final data = await pumpEditableTable(tester);
+
+      await tester.tap(find.text('5.00'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '7');
+      await tester.tap(find.text('90'));
+      await tester.pumpAndSettle();
+
+      expect(data.single.distance, 7);
+      expect(find.text('7.00'), findsOneWidget);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, '90');
+      expect(field.focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets('tapping outside the table applies the edit', (tester) async {
+      final data = await pumpEditableTable(tester);
+
+      await tester.tap(find.text('5.00'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '7');
+      await tester.tap(find.text('Outside'));
+      await tester.pumpAndSettle();
+
+      expect(data.single.distance, 7);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('dragging outside the cell keeps editing it', (tester) async {
+      final data = await pumpEditableTable(tester);
+
+      await tester.tap(find.text('5.00'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '7');
+      await tester.drag(find.text('90'), const Offset(0, -100));
+      await tester.pumpAndSettle();
+
+      expect(data.single.distance, 5);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, '7');
+      expect(field.focusNode!.hasFocus, isTrue);
+    });
+
+    testWidgets(
+        'a click arriving at once still edits the cell clicked',
+        (tester) async {
+      final data = await pumpEditableTable(tester);
+
+      await tester.tap(find.text('5.00'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '7');
+      // Down and up in one go, as in one pointer data packet, with no
+      // microtask break in between
+      final position = tester.getCenter(find.text('90'));
+      tester.binding.handlePointerEvent(
+          PointerDownEvent(pointer: 99, position: position));
+      tester.binding
+          .handlePointerEvent(PointerUpEvent(pointer: 99, position: position));
+      await tester.pumpAndSettle();
+
+      expect(data.single.distance, 7);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.text, '90');
+      expect(field.focusNode!.hasFocus, isTrue);
+    });
+  });
+
   group('large tables', () {
     const rows = 10000;
     final key = GlobalKey<StretchesTableState>();

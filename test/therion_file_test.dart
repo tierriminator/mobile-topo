@@ -47,15 +47,12 @@ void main() {
         ReferencePoint(Point(1, 0), 100, 200, 300, comment: 'GPS'),
       ],
     ),
-    outline: const Sketch(strokes: [
-      Stroke(
-          points: [Offset(100, -200), Offset(110, -201)],
-          color: SketchColors.red),
+    outline: const Sketch(anchor: Point(1, 0), strokes: [
+      Stroke(points: [Offset(0, 0), Offset(10, -1)], color: SketchColors.red),
     ]),
+    // Without an anchor, relative to the section's first station
     sideView: const Sketch(strokes: [
-      Stroke(
-          points: [Offset(0, -300), Offset(1, -302)],
-          color: SketchColors.black),
+      Stroke(points: [Offset(0, 0), Offset(1, -2)], color: SketchColors.black),
     ]),
   );
   final cave = Cave(

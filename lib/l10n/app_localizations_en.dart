@@ -342,6 +342,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'As PocketTopo exports it, for xtherion to import with the sketches';
 
   @override
+  String get exportPocketTopo => 'PocketTopo (.top)';
+
+  @override
+  String get exportPocketTopoHelp =>
+      'Data file PocketTopo opens, with the sketches';
+
+  @override
+  String exportPocketTopoStation(String station) {
+    return 'PocketTopo cannot store station $station: it takes whole numbers, series up to 32767 and points up to 65535';
+  }
+
+  @override
   String get sectionLength => 'Surveyed length';
 
   @override
@@ -352,6 +364,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sectionTrips => 'Trips';
+
+  @override
+  String get sectionFirstSeries => 'First series ID';
+
+  @override
+  String get sectionFirstSeriesInfo => 'About the first series ID';
+
+  @override
+  String get sectionFirstSeriesHelp =>
+      '\"Start here\" gives a new series of this section the next ID free in the cave, from this one or from after the section\'s highest series ID. When empty, new series follow the highest series ID of the cave.';
 
   @override
   String get explorerDeleteCaveTitle => 'Delete Cave';
