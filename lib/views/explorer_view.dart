@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -274,7 +275,6 @@ class ExplorerViewState extends State<ExplorerView> {
     var updatedCave = cave;
     var skipped = 0;
     final failures = <String>[];
-    final sections = <(Section, PocketTopoImport)>[];
     for (final file in files) {
       final PocketTopoImport imported;
       try {
@@ -293,23 +293,15 @@ class ExplorerViewState extends State<ExplorerView> {
         name: name.isEmpty ? l10n.explorerNewSection : name,
         // The file's coordinates are taken to be in the cave's system
         survey: imported.survey.withReferenceSystem(cave.coordinateSystem),
+        outlineSketch: imported.outlineSketch,
+        sideViewSketch: imported.sideViewSketch,
         createdAt: now,
         modifiedAt: now,
       );
       updatedCave = updatedCave
           .copyWith(trips: [...updatedCave.trips, ...imported.trips])
           .addSection(section);
-      sections.add((section, imported));
       skipped += imported.skippedShots;
-    }
-
-    // The drawings are placed once all files are in, as a file's stations
-    // may continue from those of a file imported after it
-    final placed = updatedCave;
-    for (final (section, imported) in sections) {
-      final (outline, sideView) = imported.sketchesIn(placed);
-      updatedCave = updatedCave.replaceSection(
-          section.copyWith(outlineSketch: outline, sideViewSketch: sideView));
     }
 
     if (!identical(updatedCave, cave)) {
@@ -329,24 +321,39 @@ class ExplorerViewState extends State<ExplorerView> {
     }
   }
 
-  /// Lets the user save [sections] of [cave] for Therion under [name]:
-  /// as a survey file, or as the text PocketTopo exports for xtherion if
-  /// [pocketTopoText] is set
-  Future<void> _exportTherion(Cave cave, List<Section> sections, String name,
-      {required bool pocketTopoText}) async {
+  /// Lets the user save [sections] of [cave] under [name] in [format]
+  Future<void> _export(Cave cave, List<Section> sections, String name,
+      ExportFormat format) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final contents = pocketTopoText
-        ? TherionFile.pocketTopoText(cave, sections)
-        : TherionFile.survey(cave, sections, name);
+    final Uint8List bytes;
+    try {
+      bytes = switch (format) {
+        ExportFormat.therionSurvey =>
+          utf8.encode(TherionFile.survey(cave, sections, name)),
+        ExportFormat.therionText =>
+          utf8.encode(TherionFile.pocketTopoText(cave, sections)),
+        ExportFormat.pocketTopo => PocketTopoFile.write(cave, sections),
+      };
+    } on PocketTopoStationException catch (e) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(l10n.exportPocketTopoStation(e.station.toString()))));
+      return;
+    }
     final baseName = name.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final extension = switch (format) {
+      ExportFormat.therionSurvey => 'th',
+      ExportFormat.therionText => 'txt',
+      ExportFormat.pocketTopo => 'top',
+    };
 
     try {
       await FilePicker.saveFile(
-        fileName: '${baseName.isEmpty ? 'survey' : baseName}'
-            '${pocketTopoText ? '.txt' : '.th'}',
-        bytes: utf8.encode(contents),
-        mimeType: 'text/plain',
+        fileName: '${baseName.isEmpty ? 'survey' : baseName}.$extension',
+        bytes: bytes,
+        mimeType: format == ExportFormat.pocketTopo
+            ? 'application/octet-stream'
+            : 'text/plain',
       );
     } on Exception catch (e) {
       messenger.showSnackBar(
@@ -511,11 +518,10 @@ class ExplorerViewState extends State<ExplorerView> {
       context,
       cave,
       editName: editName,
-      onExport: (name, {required pocketTopoText}) async {
+      onExport: (name, format) async {
         final current = _explorerState.findCave(cave.id);
         if (current == null) return;
-        await _exportTherion(current, current.allSections, name,
-            pocketTopoText: pocketTopoText);
+        await _export(current, current.allSections, name, format);
       },
       onDelete: () => _deleteCave(cave),
       onShowReferencePoints: cave.allSections.isEmpty
@@ -620,7 +626,7 @@ class ExplorerViewState extends State<ExplorerView> {
       .firstOrNull;
 
   /// Opens the page of a section, editing the name if [editName] is set,
-  /// and saves its changed name
+  /// and saves its changed name and first series
   Future<void> _openSection(Section section, ExplorerPath path,
       {bool editName = false}) async {
     final repository = context.read<CaveRepository>();
@@ -628,7 +634,7 @@ class ExplorerViewState extends State<ExplorerView> {
     final cave = _explorerState.findCave(path.caveId);
     if (cave == null) return;
 
-    final name = await editSection(
+    final edits = await editSection(
       context,
       cave,
       section,
@@ -638,34 +644,34 @@ class ExplorerViewState extends State<ExplorerView> {
         final current = _loadedSection(cave.id, section.id);
         if (current != null) _selectSection(path, current);
       },
-      onExport: (name, {required pocketTopoText}) async {
+      onExport: (name, format) async {
         final current = _loadedSection(cave.id, section.id);
         final latest = _explorerState.findCave(cave.id);
         if (current == null || latest == null) return;
-        await _exportTherion(latest, [current], name,
-            pocketTopoText: pocketTopoText);
+        await _export(latest, [current], name, format);
       },
       onDelete: () => _deleteSection(section, cave.id),
     );
-    if (name == null || !mounted) return;
+    if (edits == null || !mounted) return;
 
     // The section may have changed while the page was open; the selected
     // one is changed through the selection, which the explorer follows
-    Section rename(Section s) =>
-        s.copyWith(name: name, modifiedAt: DateTime.now());
-    var renamed = selectionState.changeSection(section.id, rename);
-    if (renamed == null) {
+    Section edit(Section s) => s
+        .withFirstSeries(edits.firstSeries)
+        .copyWith(name: edits.name, modifiedAt: DateTime.now());
+    var edited = selectionState.changeSection(section.id, edit);
+    if (edited == null) {
       final current = _loadedSection(cave.id, section.id);
       if (current == null) return;
-      renamed = rename(current);
+      edited = edit(current);
       setState(() {
         _explorerState = _explorerState.copyWith(caves: [
           for (final c in _explorerState.caves)
-            c.id == cave.id ? c.replaceSection(renamed!) : c,
+            c.id == cave.id ? c.replaceSection(edited!) : c,
         ]);
       });
     }
-    await repository.saveSection(cave.id, renamed);
+    await repository.saveSection(cave.id, edited);
   }
 
   /// Deletes a section after asking, and the trips only it used unless the

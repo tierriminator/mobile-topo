@@ -160,6 +160,8 @@ class BluetoothPlugin :
 
             "ensurePermissions" -> ensurePermissions(result)
 
+            "ensureEnablePermission" -> ensureEnablePermission(result)
+
             "getPairedDevices" -> getPairedDevices(result)
 
             "startDiscovery" -> {
@@ -222,8 +224,26 @@ class BluetoothPlugin :
         }
     }
 
-    private fun ensurePermissions(result: MethodChannel.Result) {
-        if (hasPermissions()) {
+    /**
+     * Whether the app may ask for Bluetooth to be enabled: Android 12+ needs
+     * BLUETOOTH_CONNECT for that, earlier versions need no permission.
+     */
+    private fun hasEnablePermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val context = applicationContext ?: return false
+        return context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun ensurePermissions(result: MethodChannel.Result) =
+        requestPermissionsUnless(hasPermissions(), result)
+
+    private fun ensureEnablePermission(result: MethodChannel.Result) =
+        requestPermissionsUnless(hasEnablePermission(), result)
+
+    /** Asks for [requiredPermissions] unless [granted], reporting the outcome to [result]. */
+    private fun requestPermissionsUnless(granted: Boolean, result: MethodChannel.Result) {
+        if (granted) {
             result.success(true)
             return
         }
@@ -281,11 +301,23 @@ class BluetoothPlugin :
             return
         }
 
+        // Android 12+ refuses the request without BLUETOOTH_CONNECT.
+        if (!hasEnablePermission()) {
+            result.success(false)
+            return
+        }
+
         pendingEnableResult = result
-        currentActivity.startActivityForResult(
-            Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE),
-            REQUEST_ENABLE_BLUETOOTH
-        )
+        try {
+            currentActivity.startActivityForResult(
+                Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE),
+                REQUEST_ENABLE_BLUETOOTH
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "requestEnable failed", e)
+            pendingEnableResult = null
+            result.success(false)
+        }
     }
 
     private val activityResultListener =

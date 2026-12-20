@@ -158,6 +158,61 @@ void main() {
       expect(erased.crossSections, isEmpty);
       expect(erased.strokes, hasLength(1));
     });
+
+    test('keeps its anchor when changed', () {
+      final sketch = const Sketch(anchor: Point(1, 0))
+          .addStroke(stroke)
+          .addCrossSection(crossSection);
+
+      expect(sketch.anchor, const Point(1, 0));
+      expect(sketch.removeLastStroke().anchor, const Point(1, 0));
+      expect(sketch.eraseAt(const Offset(5, 5), 1)!.anchor, const Point(1, 0));
+      expect(sketch.moved(const Offset(1, 1)).anchor, const Point(1, 0));
+    });
+
+    final stations = {
+      const Point(1, 0): const Offset(100, -200),
+      const Point(1, 1): const Offset(110, -200),
+    };
+
+    test('is relative to its anchor where the view places it', () {
+      const sketch = Sketch(anchor: Point(1, 1));
+
+      expect(sketch.anchorIn(stations, const [Point(1, 0)]), const Point(1, 1));
+      expect(sketch.originIn(stations, const [Point(1, 0)]),
+          const Offset(110, -200));
+    });
+
+    test('falls back to the first placed candidate without its anchor', () {
+      const candidates = [Point(2, 0), Point(1, 0), Point(1, 1)];
+
+      expect(const Sketch().anchorIn(stations, candidates), const Point(1, 0));
+      expect(const Sketch(anchor: Point(3, 0)).anchorIn(stations, candidates),
+          const Point(1, 0));
+      expect(const Sketch().anchorIn(stations, const [Point(2, 0)]), isNull);
+      expect(const Sketch().originIn(stations, const []), Offset.zero);
+    });
+
+    test('is made relative to its anchor from world coordinates', () {
+      final sketch = const Sketch()
+          .addStroke(const Stroke(
+              points: [Offset(101, -199), Offset(102, -198)],
+              color: Colors.black))
+          .addCrossSection(const CrossSection(
+            station: Point(1, 1),
+            position: Offset(95, -205),
+            kind: CrossSectionKind.vertical,
+          ));
+
+      final relative = sketch.relativeTo(stations, const [Point(1, 0)]);
+
+      expect(relative.anchor, const Point(1, 0));
+      expect(relative.strokes.single.points,
+          const [Offset(1, 1), Offset(2, 2)]);
+      expect(relative.crossSections.single.position, const Offset(-5, -5));
+      expect(identical(sketch.relativeTo(const {}, const [Point(1, 0)]), sketch),
+          isTrue);
+    });
   });
 
   group('SketchSerializer', () {
@@ -182,19 +237,112 @@ void main() {
       expect(crossSection.kind, CrossSectionKind.horizontal);
     });
 
+    test('keeps the anchor', () {
+      const anchored = Sketch(anchor: Point(1, 7));
+
+      expect(
+          SketchSerializer.sketchFromBytes(
+                  SketchSerializer.sketchToBytes(anchored))
+              .anchor
+              .toString(),
+          '1.7');
+      expect(
+          SketchSerializer.sketchFromBytes(
+                  SketchSerializer.sketchToBytes(const Sketch()))
+              .anchor,
+          isNull);
+    });
+
+    test('keeps positions at Swiss grid coordinates exactly', () {
+      // As sketches in world coordinates have them, here in LV95
+      const points = [
+        Offset(2600123.456, -1200123.456),
+        Offset(2600123.47, -1200123.43),
+      ];
+      const position = Offset(2600124.03, -1200122.91);
+      final sketch = const Sketch()
+          .addStroke(const Stroke(points: points, color: Colors.black))
+          .addCrossSection(const CrossSection(
+            station: Point(1, 1),
+            position: position,
+            kind: CrossSectionKind.vertical,
+          ));
+
+      final copy = SketchSerializer.sketchFromBytes(
+          SketchSerializer.sketchToBytes(sketch));
+
+      expect(copy.strokes.single.points, points);
+      expect(copy.crossSections.single.position, position);
+    });
+
+    // A file of version 1 to 3: [version:1][strokeCount:4] and one stroke
+    // [color:4][width:4][pointCount:4][points:N*2*size], then from version 2
+    // [crossSectionCount:4] and one cross section
+    // [corridorId:8][pointId:8][x:size][y:size][kind:1], where coordinates
+    // take 4 bytes before version 3 and 8 from it
+    Uint8List oldSketch(int version) {
+      final size = version >= 3 ? 8 : 4;
+      void coordinate(ByteData view, int offset, double value) => size == 8
+          ? view.setFloat64(offset, value, Endian.little)
+          : view.setFloat32(offset, value, Endian.little);
+
+      final strokeEnd = 17 + 4 * size;
+      final view =
+          ByteData(strokeEnd + (version == 1 ? 0 : 4 + 17 + 2 * size))
+            ..setUint8(0, version)
+            ..setUint32(1, 1, Endian.little)
+            // ignore: deprecated_member_use
+            ..setUint32(5, Colors.black.value, Endian.little)
+            ..setFloat32(9, 2, Endian.little)
+            ..setUint32(13, 2, Endian.little);
+      for (var i = 0; i < 4; i++) {
+        coordinate(view, 17 + i * size, i + 1.0);
+      }
+      if (version > 1) {
+        view
+          ..setUint32(strokeEnd, 1, Endian.little)
+          ..setFloat64(strokeEnd + 4, 2, Endian.little)
+          ..setFloat64(strokeEnd + 12, 13, Endian.little)
+          ..setUint8(strokeEnd + 20 + 2 * size,
+              CrossSectionKind.horizontal.index);
+        coordinate(view, strokeEnd + 20, 1.5);
+        coordinate(view, strokeEnd + 20 + size, -2.5);
+      }
+      return view.buffer.asUint8List();
+    }
+
+    test('writes positions relative to an anchor', () {
+      final bytes = SketchSerializer.sketchToBytes(const Sketch());
+
+      expect(SketchSerializer.isInWorldCoordinates(bytes), isFalse);
+      for (final version in [1, 2, 3]) {
+        expect(SketchSerializer.isInWorldCoordinates(oldSketch(version)),
+            isTrue);
+      }
+    });
+
     test('reads version 1 sketches, which have strokes only', () {
-      const stroke =
-          Stroke(points: [Offset(1, 2), Offset(3, 4)], color: Colors.black);
-      final strokeBytes = SketchSerializer.strokeToBytes(stroke);
-      final bytes = Uint8List(5 + strokeBytes.length)
-        ..[0] = 1
-        ..setRange(5, 5 + strokeBytes.length, strokeBytes);
-      ByteData.view(bytes.buffer).setUint32(1, 1, Endian.little);
+      final sketch = SketchSerializer.sketchFromBytes(oldSketch(1));
 
-      final sketch = SketchSerializer.sketchFromBytes(bytes);
-
-      expect(sketch.strokes.single.points, stroke.points);
+      final stroke = sketch.strokes.single;
+      expect(stroke.points, const [Offset(1, 2), Offset(3, 4)]);
+      expect(stroke.color, Colors.black);
+      expect(stroke.strokeWidth, 2);
       expect(sketch.crossSections, isEmpty);
     });
+
+    for (final version in [2, 3]) {
+      test('reads version $version sketches, which have no anchor', () {
+        final sketch = SketchSerializer.sketchFromBytes(oldSketch(version));
+
+        expect(sketch.anchor, isNull);
+        expect(
+            sketch.strokes.single.points, const [Offset(1, 2), Offset(3, 4)]);
+        final crossSection = sketch.crossSections.single;
+        expect(crossSection.station, const Point(2, 13));
+        expect(crossSection.position, const Offset(1.5, -2.5));
+        expect(crossSection.kind, CrossSectionKind.horizontal);
+      });
+    }
   });
 }

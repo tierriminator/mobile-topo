@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../controllers/view_navigation.dart';
@@ -176,7 +177,10 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
     });
   }
 
-  void _clearEditing() {
+  /// Ends editing the cell at [row] and [col] when its edit is done, unless
+  /// another cell is edited by then, which must stay so
+  void _clearEditingOf(int row, int col) {
+    if (_editingRow != row || _editingCol != col) return;
     setState(() {
       _editingRow = null;
       _editingCol = null;
@@ -678,14 +682,14 @@ class StretchesTableState
         editable: isEditable(index),
         isEditing: isEditing(index, 0),
         onChanged: (p) => _updateStretch(index, stretch, from: p),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 0),
       ),
       _PointCell(
         point: stretch.to,
         editable: isEditable(index),
         isEditing: isEditing(index, 1),
         onChanged: (p) => _updateStretch(index, stretch, to: p),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 1),
       ),
       _NumberCell(
         value: length.fromMeters(stretch.distance),
@@ -694,7 +698,7 @@ class StretchesTableState
         isEditing: isEditing(index, 2),
         onChanged: (v) =>
             _updateStretch(index, stretch, distance: length.toMeters(v)),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 2),
       ),
       _NumberCell(
         value: angle.fromDegrees(stretch.azimut),
@@ -703,7 +707,7 @@ class StretchesTableState
         isEditing: isEditing(index, 3),
         onChanged: (v) =>
             _updateStretch(index, stretch, azimut: angle.toDegrees(v)),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 3),
       ),
       _NumberCell(
         value: angle.fromDegrees(stretch.inclination),
@@ -713,7 +717,7 @@ class StretchesTableState
         isEditing: isEditing(index, 4),
         onChanged: (v) =>
             _updateStretch(index, stretch, inclination: angle.toDegrees(v)),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 4),
       ),
     ];
   }
@@ -872,7 +876,7 @@ class ReferencePointsTableState
         editable: isEditable(index),
         isEditing: isEditing(index, 0),
         onChanged: (p) => _updatePoint(index, point, id: p),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 0),
       ),
       _NumberCell(
         value: point.east,
@@ -881,7 +885,7 @@ class ReferencePointsTableState
         editable: isEditable(index),
         isEditing: isEditing(index, 1),
         onChanged: (v) => _updatePoint(index, point, east: v),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 1),
       ),
       _NumberCell(
         value: point.north,
@@ -890,7 +894,7 @@ class ReferencePointsTableState
         editable: isEditable(index),
         isEditing: isEditing(index, 2),
         onChanged: (v) => _updatePoint(index, point, north: v),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 2),
       ),
       _NumberCell(
         value: length.fromMeters(point.altitude),
@@ -899,7 +903,7 @@ class ReferencePointsTableState
         isEditing: isEditing(index, 3),
         onChanged: (v) =>
             _updatePoint(index, point, altitude: length.toMeters(v)),
-        onEditingComplete: _clearEditing,
+        onEditingComplete: () => _clearEditingOf(index, 3),
       ),
     ];
   }
@@ -1108,6 +1112,26 @@ class _FieldBox extends StatelessWidget {
   }
 }
 
+/// Applies a cell's edit when the user taps outside of it. Touch screens keep
+/// the focus on taps elsewhere, so the cell unfocuses itself, but only on a
+/// tap: a pointer that moves, as when scrolling the table, keeps the edit open.
+mixin _UnfocusOnTapOutside<T extends StatefulWidget> on State<T> {
+  FocusNode get focusNode;
+
+  /// Where each pointer outside the cell went down
+  final Map<int, Offset> _downOutside = {};
+
+  void onTapOutside(PointerDownEvent event) =>
+      _downOutside[event.pointer] = event.position;
+
+  void onTapUpOutside(PointerUpEvent event) {
+    final down = _downOutside.remove(event.pointer);
+    if (down != null && (event.position - down).distance < kTouchSlop) {
+      focusNode.unfocus();
+    }
+  }
+}
+
 class _PointCell extends StatefulWidget {
   final Point? point;
 
@@ -1129,9 +1153,13 @@ class _PointCell extends StatefulWidget {
   State<_PointCell> createState() => _PointCellState();
 }
 
-class _PointCellState extends State<_PointCell> {
+class _PointCellState extends State<_PointCell>
+    with _UnfocusOnTapOutside<_PointCell> {
   late TextEditingController _controller;
   late FocusNode _focusNode;
+
+  @override
+  FocusNode get focusNode => _focusNode;
 
   String _pointToString(Point? point) => point?.toString() ?? '';
 
@@ -1219,6 +1247,8 @@ class _PointCellState extends State<_PointCell> {
           border: InputBorder.none,
         ),
         onSubmitted: (_) => _focusNode.unfocus(),
+        onTapOutside: onTapOutside,
+        onTapUpOutside: onTapUpOutside,
       ),
     );
   }
@@ -1249,9 +1279,13 @@ class _NumberCell extends StatefulWidget {
   State<_NumberCell> createState() => _NumberCellState();
 }
 
-class _NumberCellState extends State<_NumberCell> {
+class _NumberCellState extends State<_NumberCell>
+    with _UnfocusOnTapOutside<_NumberCell> {
   late TextEditingController _controller;
   late FocusNode _focusNode;
+
+  @override
+  FocusNode get focusNode => _focusNode;
 
   @override
   void initState() {
@@ -1342,6 +1376,8 @@ class _NumberCellState extends State<_NumberCell> {
           ),
         ],
         onSubmitted: (_) => _focusNode.unfocus(),
+        onTapOutside: onTapOutside,
+        onTapUpOutside: onTapUpOutside,
       ),
     );
   }
