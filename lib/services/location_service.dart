@@ -76,17 +76,18 @@ class GeolocatorLocationService implements LocationService {
   }
 
   @override
-  Stream<LocationFix> fixes() => Geolocator.getPositionStream(
-        locationSettings: _settings,
-      ).map((p) => LocationFix(
-            latitude: p.latitude,
-            longitude: p.longitude,
-            altitude: p.hasAltitude ? p.altitude : null,
-            accuracy: p.accuracy,
-            altitudeAccuracy: p.hasAltitudeAccuracy && p.altitudeAccuracy > 0
-                ? p.altitudeAccuracy
-                : null,
-          ));
+  Stream<LocationFix> fixes() =>
+      Geolocator.getPositionStream(locationSettings: _settings).map(
+        (p) => LocationFix(
+          latitude: p.latitude,
+          longitude: p.longitude,
+          altitude: p.hasAltitude ? p.altitude : null,
+          accuracy: p.accuracy,
+          altitudeAccuracy: p.hasAltitudeAccuracy && p.altitudeAccuracy > 0
+              ? p.altitudeAccuracy
+              : null,
+        ),
+      );
 
   @override
   Future<void> openSettings(LocationProblem problem) async {
@@ -99,25 +100,25 @@ class GeolocatorLocationService implements LocationService {
 
   /// Every fix at the highest accuracy, without filtering by distance
   static LocationSettings get _settings => switch (defaultTargetPlatform) {
-        TargetPlatform.android => AndroidSettings(
-            accuracy: LocationAccuracy.best,
-            distanceFilter: 0,
-            intervalDuration: const Duration(seconds: 1),
-            // The satellite receiver itself rather than the fused provider,
-            // which mixes in network positions
-            forceLocationManager: true,
-            // Android reports altitudes above the ellipsoid, some 50 m off
-            // the sea level altitudes caves are mapped in
-            useMSLAltitude: true,
-          ),
-        TargetPlatform.iOS || TargetPlatform.macOS => AppleSettings(
-            accuracy: LocationAccuracy.best,
-            distanceFilter: 0,
-            pauseLocationUpdatesAutomatically: false,
-          ),
-        _ => const LocationSettings(
-            accuracy: LocationAccuracy.best,
-            distanceFilter: 0,
-          ),
-      };
+    TargetPlatform.android => AndroidSettings(
+      accuracy: LocationAccuracy.best,
+      distanceFilter: 0,
+      intervalDuration: const Duration(seconds: 1),
+      // The satellite receiver itself rather than the fused provider,
+      // which mixes in network positions
+      forceLocationManager: true,
+      // Android reports altitudes above the ellipsoid, some 50 m off
+      // the sea level altitudes caves are mapped in
+      useMSLAltitude: true,
+    ),
+    TargetPlatform.iOS || TargetPlatform.macOS => AppleSettings(
+      accuracy: LocationAccuracy.best,
+      distanceFilter: 0,
+      pauseLocationUpdatesAutomatically: false,
+    ),
+    _ => const LocationSettings(
+      accuracy: LocationAccuracy.best,
+      distanceFilter: 0,
+    ),
+  };
 }

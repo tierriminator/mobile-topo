@@ -13,8 +13,9 @@ class MacOSBluetoothAdapter implements BluetoothAdapter {
 
   MacOSBluetoothAdapter() {
     // Forward BluetoothChannel state to our stream
-    _stateSubscription =
-        BluetoothChannel.instance.connectionState.listen((state) {
+    _stateSubscription = BluetoothChannel.instance.connectionState.listen((
+      state,
+    ) {
       _connectionStateController.add(state == BluetoothChannelState.connected);
     });
   }
@@ -36,11 +37,9 @@ class MacOSBluetoothAdapter implements BluetoothAdapter {
     final devices = await BluetoothChannel.instance.getPairedDevices();
     return devices
         .where((d) => _isDistoXDevice(d.name))
-        .map((d) => DistoXDevice(
-              name: d.name,
-              address: d.address,
-              isBonded: true,
-            ))
+        .map(
+          (d) => DistoXDevice(name: d.name, address: d.address, isBonded: true),
+        )
         .toList();
   }
 

@@ -55,7 +55,8 @@ class ShotIssue {
   });
 
   @override
-  String toString() => 'roll $rollIndex: ${problem.name}'
+  String toString() =>
+      'roll $rollIndex: ${problem.name}'
       '${degrees == null ? '' : ' ${degrees!.toStringAsFixed(1)}°'}'
       '${side == null ? '' : ' ${side!.name}'}'
       '${actualRollIndex == null ? '' : ' as roll $actualRollIndex'}';
@@ -94,7 +95,8 @@ class CalibrationDiagnosis {
   bool get isOk => problem == null && directions.isEmpty;
 
   @override
-  String toString() => 'problem: ${problem?.name ?? 'none'}, '
+  String toString() =>
+      'problem: ${problem?.name ?? 'none'}, '
       'directions: $directions';
 }
 
@@ -172,7 +174,8 @@ class CalibrationDiagnoser {
 
     final issues = <int, List<ShotIssue>>{};
     for (final MapEntry(key: i, value: shot) in shots.entries) {
-      final issue = _wrongDirection(shot, referenceBearing) ??
+      final issue =
+          _wrongDirection(shot, referenceBearing) ??
           offTarget[i] ??
           _wrongOrientation(shot) ??
           _inconsistent(shot, output.alpha);
@@ -255,7 +258,8 @@ class CalibrationDiagnoser {
       var worstDegrees = targetLimit;
       for (final members in groups.values) {
         final remaining = [
-          for (final i in members) if (!excluded.contains(i)) i,
+          for (final i in members)
+            if (!excluded.contains(i)) i,
         ];
         if (remaining.length < 3) continue;
         for (final i in remaining) {
@@ -278,7 +282,8 @@ class CalibrationDiagnoser {
     for (final i in excluded) {
       final members = groups[shots[i]!.position.direction]!;
       final remaining = [
-        for (final j in members) if (!excluded.contains(j)) j,
+        for (final j in members)
+          if (!excluded.contains(j)) j,
       ];
       final aims = {for (final j in members) j: _Aim.of(fit, measurements[j])};
       final others = _meanLaser(remaining, i, aims);
@@ -325,15 +330,16 @@ class CalibrationDiagnoser {
   ShotIssue? _inconsistent(_Shot shot, double alpha) {
     final r = shot.result;
     final gravity = _square(r.gMagnitude - 1);
-    final magnetic = _square(r.mMagnitude - 1) +
+    final magnetic =
+        _square(r.mMagnitude - 1) +
         _square((r.alpha - alpha) * math.pi / 180) / 2;
-    final error =
-        math.sqrt(gravity + magnetic) * CalibrationResult.errorScale;
+    final error = math.sqrt(gravity + magnetic) * CalibrationResult.errorScale;
     if (error < shotLimit) return null;
     return ShotIssue(
       rollIndex: shot.position.rollIndex,
-      problem:
-          gravity >= magnetic ? ShotProblem.unsteady : ShotProblem.disturbed,
+      problem: gravity >= magnetic
+          ? ShotProblem.unsteady
+          : ShotProblem.disturbed,
     );
   }
 
@@ -354,8 +360,7 @@ class CalibrationDiagnoser {
   static double _square(double x) => x * x;
 
   /// Difference between two angles in degrees, normalized to [-180, 180).
-  static double _angleDiff(double a, double b) =>
-      ((a - b + 180) % 360) - 180;
+  static double _angleDiff(double a, double b) => ((a - b + 180) % 360) - 180;
 }
 
 /// A shot with the slot it was taken for and its evaluated result.
@@ -367,7 +372,7 @@ class _Shot {
   final Vector3 laser;
 
   _Shot(this.position, this.result)
-      : laser = CalibrationDiagnoser._unit(result.azimuth, result.inclination);
+    : laser = CalibrationDiagnoser._unit(result.azimuth, result.inclination);
 }
 
 /// Where a shot points under a set of calibration coefficients.
@@ -377,12 +382,14 @@ class _Aim {
   final Vector3 laser;
 
   _Aim(this.azimuth, this.inclination)
-      : laser = CalibrationDiagnoser._unit(azimuth, inclination);
+    : laser = CalibrationDiagnoser._unit(azimuth, inclination);
 
   factory _Aim.of(CalibrationCoefficients fit, CalibrationMeasurement raw) {
     final (g, m) = fit.apply(raw);
-    final (azimuth, inclination, _) =
-        CalibrationCoefficients.anglesFromVectors(g, m);
+    final (azimuth, inclination, _) = CalibrationCoefficients.anglesFromVectors(
+      g,
+      m,
+    );
     return _Aim(azimuth, inclination);
   }
 
@@ -392,9 +399,11 @@ class _Aim {
 
   /// Which way this shot points away from [direction].
   MissSide sideOf(Vector3 direction) {
-    final inclinationOff = inclination -
+    final inclinationOff =
+        inclination -
         CalibrationDiagnoser._degrees(math.asin(direction.z.clamp(-1, 1)));
-    final bearingOff = CalibrationDiagnoser._angleDiff(
+    final bearingOff =
+        CalibrationDiagnoser._angleDiff(
           azimuth,
           CalibrationDiagnoser._degrees(math.atan2(direction.x, direction.y)),
         ) *

@@ -82,7 +82,9 @@ void main() {
   test('scrolling up zooms in and scrolling down zooms out', () {
     const transform = ViewTransform(scale: 100);
     PointerScrollEvent scroll(double dy) => PointerScrollEvent(
-        position: const Offset(200, 150), scrollDelta: Offset(0, dy));
+      position: const Offset(200, 150),
+      scrollDelta: Offset(0, dy),
+    );
 
     expect(transform.scrolled(scroll(-10), size).scale, closeTo(110, 1e-9));
     expect(transform.scrolled(scroll(10), size).scale, closeTo(90, 1e-9));
@@ -93,8 +95,10 @@ void main() {
       final centred = const ViewTransform(scale: 10)
           .centeredOn(const [Offset(0, 0), Offset(4, 2), Offset(2, -6)]);
 
-      expect(centred.worldToScreen(const Offset(2, -2), size),
-          size.center(Offset.zero));
+      expect(
+        centred.worldToScreen(const Offset(2, -2), size),
+        size.center(Offset.zero),
+      );
     });
 
     test('leaves the transform unchanged without points', () {

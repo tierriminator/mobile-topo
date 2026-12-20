@@ -66,10 +66,10 @@ extension Vector3Helpers on Vector3 {
 /// writes the products in row-major order into column-major storage — so the
 /// two are interchangeable only when `u` and `v` are equal.
 Matrix3 outer(Vector3 u, Vector3 v) => matrix3FromRowMajor([
-      u.x * v.x, u.x * v.y, u.x * v.z, //
-      u.y * v.x, u.y * v.y, u.y * v.z, //
-      u.z * v.x, u.z * v.y, u.z * v.z, //
-    ]);
+  u.x * v.x, u.x * v.y, u.x * v.z, //
+  u.y * v.x, u.y * v.y, u.y * v.z, //
+  u.z * v.x, u.z * v.y, u.z * v.z, //
+]);
 
 /// Average `⟨x⟩` of a non-empty list of vectors.
 Vector3 mean(List<Vector3> xs) {

@@ -19,28 +19,28 @@ class AreaRef {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'createdAt': createdAt.toIso8601String(),
-        'modifiedAt': modifiedAt.toIso8601String(),
-        'subAreas': subAreas.map((a) => a.toJson()).toList(),
-        'sectionIds': sectionIds,
-      };
+    'id': id,
+    'name': name,
+    'createdAt': createdAt.toIso8601String(),
+    'modifiedAt': modifiedAt.toIso8601String(),
+    'subAreas': subAreas.map((a) => a.toJson()).toList(),
+    'sectionIds': sectionIds,
+  };
 
   factory AreaRef.fromJson(Map<String, dynamic> json) => AreaRef(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        modifiedAt: DateTime.parse(json['modifiedAt'] as String),
-        subAreas: (json['subAreas'] as List?)
-                ?.map((a) => AreaRef.fromJson(a as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        sectionIds: (json['sectionIds'] as List?)
-                ?.map((s) => s as String)
-                .toList() ??
-            const [],
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    modifiedAt: DateTime.parse(json['modifiedAt'] as String),
+    subAreas:
+        (json['subAreas'] as List?)
+            ?.map((a) => AreaRef.fromJson(a as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    sectionIds:
+        (json['sectionIds'] as List?)?.map((s) => s as String).toList() ??
+        const [],
+  );
 }
 
 /// Cave metadata and hierarchy for JSON serialization.
@@ -68,31 +68,32 @@ class CaveFile {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        if (description != null) 'description': description,
-        'coordinateSystem': coordinateSystem.toJson(),
-        'createdAt': createdAt.toIso8601String(),
-        'modifiedAt': modifiedAt.toIso8601String(),
-        'areas': areas.map((a) => a.toJson()).toList(),
-        'rootSectionIds': rootSectionIds,
-      };
+    'id': id,
+    'name': name,
+    if (description != null) 'description': description,
+    'coordinateSystem': coordinateSystem.toJson(),
+    'createdAt': createdAt.toIso8601String(),
+    'modifiedAt': modifiedAt.toIso8601String(),
+    'areas': areas.map((a) => a.toJson()).toList(),
+    'rootSectionIds': rootSectionIds,
+  };
 
   factory CaveFile.fromJson(Map<String, dynamic> json) => CaveFile(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        description: json['description'] as String?,
-        coordinateSystem:
-            CoordinateSystem.fromJson(json['coordinateSystem'] as String?),
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        modifiedAt: DateTime.parse(json['modifiedAt'] as String),
-        areas: (json['areas'] as List?)
-                ?.map((a) => AreaRef.fromJson(a as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        rootSectionIds: (json['rootSectionIds'] as List?)
-                ?.map((s) => s as String)
-                .toList() ??
-            const [],
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    description: json['description'] as String?,
+    coordinateSystem: CoordinateSystem.fromJson(
+      json['coordinateSystem'] as String?,
+    ),
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    modifiedAt: DateTime.parse(json['modifiedAt'] as String),
+    areas:
+        (json['areas'] as List?)
+            ?.map((a) => AreaRef.fromJson(a as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    rootSectionIds:
+        (json['rootSectionIds'] as List?)?.map((s) => s as String).toList() ??
+        const [],
+  );
 }

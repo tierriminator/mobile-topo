@@ -29,8 +29,11 @@ class PositionAverage {
       1 / math.pow(math.max(accuracy, _minAccuracy), 2);
 
   /// The weighted mean of [value] over the fixes [weight] gives a weight
-  static double? _mean(Iterable<LocationFix> fixes,
-      double Function(LocationFix) value, double Function(LocationFix) weight) {
+  static double? _mean(
+    Iterable<LocationFix> fixes,
+    double Function(LocationFix) value,
+    double Function(LocationFix) weight,
+  ) {
     var sum = 0.0;
     var total = 0.0;
     for (final fix in fixes) {
@@ -50,10 +53,10 @@ class PositionAverage {
   /// The mean altitude of the fixes reporting one, weighted by their
   /// vertical accuracy where reported; null if none reports an altitude
   double? get altitude => _mean(
-        _fixes.where((f) => f.altitude != null),
-        (f) => f.altitude!,
-        (f) => _weight(f.altitudeAccuracy ?? f.accuracy),
-      );
+    _fixes.where((f) => f.altitude != null),
+    (f) => f.altitude!,
+    (f) => _weight(f.altitudeAccuracy ?? f.accuracy),
+  );
 
   /// Root mean square horizontal distance of the fixes from the mean in
   /// metres: how much they scatter, which shows when the position has

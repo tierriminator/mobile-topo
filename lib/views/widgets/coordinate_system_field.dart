@@ -40,11 +40,14 @@ class CoordinateSystemField extends StatelessWidget {
           decoration: InputDecoration(labelText: l10n.caveCoordinateSystem),
           items: [
             DropdownMenuItem(
-                value: SwissGrid, child: Text(l10n.coordinateSystemSwiss)),
+              value: SwissGrid,
+              child: Text(l10n.coordinateSystemSwiss),
+            ),
+            DropdownMenuItem(value: Utm, child: Text(l10n.coordinateSystemUtm)),
             DropdownMenuItem(
-                value: Utm, child: Text(l10n.coordinateSystemUtm)),
-            DropdownMenuItem(
-                value: Wgs84, child: Text(l10n.coordinateSystemWgs84)),
+              value: Wgs84,
+              child: Text(l10n.coordinateSystemWgs84),
+            ),
           ],
           onChanged: (type) => onChanged(switch (type) {
             const (Utm) => utmStart,

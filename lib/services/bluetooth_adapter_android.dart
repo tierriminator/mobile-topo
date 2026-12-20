@@ -17,8 +17,9 @@ class AndroidBluetoothAdapter implements BluetoothAdapter {
   StreamSubscription<BluetoothChannelState>? _stateSubscription;
 
   AndroidBluetoothAdapter() {
-    _stateSubscription =
-        BluetoothChannel.instance.connectionState.listen((state) {
+    _stateSubscription = BluetoothChannel.instance.connectionState.listen((
+      state,
+    ) {
       _connectionStateController.add(state == BluetoothChannelState.connected);
     });
   }
@@ -44,11 +45,9 @@ class AndroidBluetoothAdapter implements BluetoothAdapter {
     final devices = await BluetoothChannel.instance.getPairedDevices();
     return devices
         .where((d) => _isDistoXDevice(d.name))
-        .map((d) => DistoXDevice(
-              name: d.name,
-              address: d.address,
-              isBonded: true,
-            ))
+        .map(
+          (d) => DistoXDevice(name: d.name, address: d.address, isBonded: true),
+        )
         .toList();
   }
 
@@ -72,21 +71,25 @@ class AndroidBluetoothAdapter implements BluetoothAdapter {
         return;
       }
 
-      deviceSubscription =
-          BluetoothChannel.instance.discoveredDevices.listen((device) {
+      deviceSubscription = BluetoothChannel.instance.discoveredDevices.listen((
+        device,
+      ) {
         if (_isDistoXDevice(device.name)) {
-          controller.add(DistoXDevice(
-            name: device.name,
-            address: device.address,
-            isBonded: false,
-          ));
+          controller.add(
+            DistoXDevice(
+              name: device.name,
+              address: device.address,
+              isBonded: false,
+            ),
+          );
         }
       });
 
-      completeSubscription =
-          BluetoothChannel.instance.discoveryComplete.listen((_) {
-        controller.close();
-      });
+      completeSubscription = BluetoothChannel.instance.discoveryComplete.listen(
+        (_) {
+          controller.close();
+        },
+      );
 
       await BluetoothChannel.instance.startDiscovery();
     };

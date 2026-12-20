@@ -14,12 +14,17 @@ class GeoPosition {
   static const hoellochNorth = 1203724;
 
   /// The position of [hoellochEast] and [hoellochNorth]
-  static final GeoPosition hoelloch =
-      CoordinateSystem.swiss.toGeo(hoellochEast, hoellochNorth)!;
+  static final GeoPosition hoelloch = CoordinateSystem.swiss.toGeo(
+    hoellochEast,
+    hoellochNorth,
+  )!;
 
   /// Whether this is a valid position, with latitude and longitude in range
   bool get isValid =>
-      latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+      latitude >= -90 &&
+      latitude <= 90 &&
+      longitude >= -180 &&
+      longitude <= 180;
 
   @override
   bool operator ==(Object other) =>

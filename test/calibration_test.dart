@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_topo/models/calibration.dart';
 import 'package:mobile_topo/services/calibration_algorithm.dart';
@@ -216,9 +217,29 @@ void main() {
 
       test('roundtrip preserves non-trivial coefficients', () {
         final original = CalibrationCoefficients(
-          aG: matrix3FromRowMajor([1.1, 0.01, -0.02, 0.02, 0.98, 0.03, -0.01, -0.02, 1.05]),
+          aG: matrix3FromRowMajor([
+            1.1,
+            0.01,
+            -0.02,
+            0.02,
+            0.98,
+            0.03,
+            -0.01,
+            -0.02,
+            1.05,
+          ]),
           bG: Vector3(0.1, -0.2, 0.3),
-          aM: matrix3FromRowMajor([0.95, 0.05, 0.01, -0.03, 1.02, -0.02, 0.01, 0.03, 0.99]),
+          aM: matrix3FromRowMajor([
+            0.95,
+            0.05,
+            0.01,
+            -0.03,
+            1.02,
+            -0.02,
+            0.01,
+            0.03,
+            0.99,
+          ]),
           bM: Vector3(-0.15, 0.25, -0.1),
         );
 
@@ -271,12 +292,14 @@ void main() {
           bM: Vector3(0, 3.0, 0),
         );
 
-        expect(tooBig.saturatedElements, containsAll(<String>['aM[0,0]=12.000']));
+        expect(
+          tooBig.saturatedElements,
+          containsAll(<String>['aM[0,0]=12.000']),
+        );
         expect(tooBig.saturatedElements.join(), contains('bM.y'));
 
         // And the clamping it warns about really does happen.
-        final restored =
-            CalibrationCoefficients.fromBytes(tooBig.toBytes());
+        final restored = CalibrationCoefficients.fromBytes(tooBig.toBytes());
         expect(restored.aM.get(0, 0), lessThan(12));
       });
 
@@ -311,11 +334,21 @@ void main() {
               CalibrationCoefficients.anglesFromVectors(g, m);
 
           // vector_math stores components as float32, hence the tolerance.
-          expect(azimuth, closeTo(yaw, 1e-4), reason: 'azimuth for $yaw/$pitch');
-          expect(inclination, closeTo(pitch, 1e-4),
-              reason: 'inclination for $yaw/$pitch');
-          expect(_angleDiff(gotRoll, roll).abs(), lessThan(1e-4),
-              reason: 'roll for $yaw/$pitch/$roll');
+          expect(
+            azimuth,
+            closeTo(yaw, 1e-4),
+            reason: 'azimuth for $yaw/$pitch',
+          );
+          expect(
+            inclination,
+            closeTo(pitch, 1e-4),
+            reason: 'inclination for $yaw/$pitch',
+          );
+          expect(
+            _angleDiff(gotRoll, roll).abs(),
+            lessThan(1e-4),
+            reason: 'roll for $yaw/$pitch/$roll',
+          );
         }
       });
 
@@ -323,12 +356,18 @@ void main() {
         // Laser is the x axis, so a device pointing straight up has gravity
         // along -x.
         final m = Vector3(0, 1, 0);
-        final (_, up, _) =
-            CalibrationCoefficients.anglesFromVectors(Vector3(-1, 0, 0), m);
-        final (_, down, _) =
-            CalibrationCoefficients.anglesFromVectors(Vector3(1, 0, 0), m);
-        final (_, level, _) =
-            CalibrationCoefficients.anglesFromVectors(Vector3(0, 0, 1), m);
+        final (_, up, _) = CalibrationCoefficients.anglesFromVectors(
+          Vector3(-1, 0, 0),
+          m,
+        );
+        final (_, down, _) = CalibrationCoefficients.anglesFromVectors(
+          Vector3(1, 0, 0),
+          m,
+        );
+        final (_, level, _) = CalibrationCoefficients.anglesFromVectors(
+          Vector3(0, 0, 1),
+          m,
+        );
 
         expect(up, closeTo(90, 1e-6));
         expect(down, closeTo(-90, 1e-6));
@@ -346,7 +385,9 @@ void main() {
         for (final w in [17.0, 90.0, 200.0]) {
           final rx = _rotX(w * math.pi / 180);
           final (a2, i2, _) = CalibrationCoefficients.anglesFromVectors(
-              rx.transformVector(g), rx.transformVector(m));
+            rx.transformVector(g),
+            rx.transformVector(m),
+          );
           expect(a2, closeTo(azimuth, 1e-4));
           expect(i2, closeTo(inclination, 1e-4));
         }
@@ -354,7 +395,9 @@ void main() {
 
       test('returns valid azimuth in 0-360 range', () {
         final (azimuth, _, _) = CalibrationCoefficients.anglesFromVectors(
-            Vector3(0, 0, 1), Vector3(0.5, 0, 0.5));
+          Vector3(0, 0, 1),
+          Vector3(0.5, 0, 0.5),
+        );
 
         expect(azimuth, greaterThanOrEqualTo(0));
         expect(azimuth, lessThan(360));
@@ -400,21 +443,34 @@ void main() {
   group('CalibrationPositions grouping', () {
     test('only the four horizontal directions form unidirectional groups', () {
       for (int d = 0; d < 4; d++) {
-        expect(CalibrationPositions.relativeDirections[d].$2, 0.0,
-            reason: 'direction $d is horizontal');
+        expect(
+          CalibrationPositions.relativeDirections[d].$2,
+          0.0,
+          reason: 'direction $d is horizontal',
+        );
         expect(CalibrationPositions.isPrecise(d), isTrue);
         expect(CalibrationPositions.groupFor(d), d);
       }
       for (int d = 4; d < 14; d++) {
         expect(CalibrationPositions.isPrecise(d), isFalse);
-        expect(CalibrationPositions.groupFor(d), isNull,
-            reason: 'direction $d is a free measurement');
+        expect(
+          CalibrationPositions.groupFor(d),
+          isNull,
+          reason: 'direction $d is a free measurement',
+        );
       }
     });
 
     test('forDirection sets the direction and the group it implies', () {
       const raw = CalibrationMeasurement(
-          gx: 1, gy: 2, gz: 3, mx: 4, my: 5, mz: 6, index: 1);
+        gx: 1,
+        gy: 2,
+        gz: 3,
+        mx: 4,
+        my: 5,
+        mz: 6,
+        index: 1,
+      );
 
       final precise = raw.forDirection(2);
       expect(precise.direction, 2);
@@ -427,7 +483,15 @@ void main() {
 
     test('direction survives a JSON round trip', () {
       const original = CalibrationMeasurement(
-          gx: 1, gy: 2, gz: 3, mx: 4, my: 5, mz: 6, index: 30, direction: 7);
+        gx: 1,
+        gy: 2,
+        gz: 3,
+        mx: 4,
+        my: 5,
+        mz: 6,
+        index: 30,
+        direction: 7,
+      );
 
       final restored = CalibrationMeasurement.fromJson(original.toJson());
 
@@ -444,12 +508,16 @@ void main() {
     });
 
     test('splits the error into parts that add up to it', () async {
-      final data = _syntheticCalibration(noiseCounts: 40, procedureGroups: true);
+      final data = _syntheticCalibration(
+        noiseCounts: 40,
+        procedureGroups: true,
+      );
 
       final output = await algorithm.compute(data.measurements);
       final b = output.errorBreakdown;
 
-      final sumOfSquares = b.gravityLength * b.gravityLength +
+      final sumOfSquares =
+          b.gravityLength * b.gravityLength +
           b.magneticLength * b.magneticLength +
           b.dip * b.dip +
           b.aiming * b.aiming;
@@ -505,13 +573,18 @@ void main() {
       final result = await algorithm.compute(data.measurements);
 
       expect(result.iterations, greaterThan(0));
-      expect(result.iterations,
-          lessThanOrEqualTo(CalibrationAlgorithm.maxIterations));
+      expect(
+        result.iterations,
+        lessThanOrEqualTo(CalibrationAlgorithm.maxIterations),
+      );
       expect(result.results.length, data.measurements.length);
 
       // Noise-free input, so the fit should be essentially exact.
-      expect(result.rmsError, lessThan(0.01),
-          reason: 'RMS error ${result.rmsError} deg on exact data');
+      expect(
+        result.rmsError,
+        lessThan(0.01),
+        reason: 'RMS error ${result.rmsError} deg on exact data',
+      );
 
       for (int i = 0; i < data.measurements.length; i++) {
         final r = result.results[i];
@@ -520,19 +593,27 @@ void main() {
         expect(r.gMagnitude, closeTo(1.0, 1e-3), reason: 'shot $i |G|');
         expect(r.mMagnitude, closeTo(1.0, 1e-3), reason: 'shot $i |M|');
         expect(r.alpha, closeTo(_alphaDeg, 0.05), reason: 'shot $i alpha');
-        expect(r.inclination, closeTo(orientation.pitch, 0.05),
-            reason: 'shot $i inclination');
+        expect(
+          r.inclination,
+          closeTo(orientation.pitch, 0.05),
+          reason: 'shot $i inclination',
+        );
 
         // Azimuth is undefined when the laser points straight up or down.
         if (orientation.pitch.abs() < 85) {
-          expect(_angleDiff(r.azimuth, orientation.yaw).abs(), lessThan(0.05),
-              reason: 'shot $i azimuth');
+          expect(
+            _angleDiff(r.azimuth, orientation.yaw).abs(),
+            lessThan(0.05),
+            reason: 'shot $i azimuth',
+          );
         }
       }
     });
 
     test('coefficients survive the 48-byte device round trip', () async {
-      final result = await algorithm.compute(_syntheticCalibration().measurements);
+      final result = await algorithm.compute(
+        _syntheticCalibration().measurements,
+      );
       final c = result.coefficients;
 
       // The A matrices act on raw counts scaled by rawUnit, so their diagonal
@@ -555,7 +636,9 @@ void main() {
     });
 
     test('enforces the y-z symmetry of the G matrix', () async {
-      final result = await algorithm.compute(_syntheticCalibration().measurements);
+      final result = await algorithm.compute(
+        _syntheticCalibration().measurements,
+      );
       final aG = result.coefficients.aG;
       expect(aG.get(1, 2), closeTo(aG.get(2, 1), 1e-12));
     });
@@ -592,9 +675,11 @@ void main() {
 
       expect(result.rmsError, lessThan(0.01));
       for (int i = 0; i < shuffled.length; i++) {
-        expect(result.results[i].inclination,
-            closeTo(orientations[i].pitch, 0.05),
-            reason: 'shot $i inclination');
+        expect(
+          result.results[i].inclination,
+          closeTo(orientations[i].pitch, 0.05),
+          reason: 'shot $i inclination',
+        );
       }
     });
 
@@ -615,9 +700,11 @@ void main() {
       expect(result.results.length, measurements.length);
       expect(result.rmsError, lessThan(0.01));
       for (int i = 0; i < measurements.length; i++) {
-        expect(result.results[i].inclination,
-            closeTo(data.orientations[i].pitch, 0.05),
-            reason: 'shot $i inclination');
+        expect(
+          result.results[i].inclination,
+          closeTo(data.orientations[i].pitch, 0.05),
+          reason: 'shot $i inclination',
+        );
       }
     });
 
@@ -636,38 +723,46 @@ void main() {
 
       expect(result.results.length, expectedPitches.length);
       for (int i = 0; i < expectedPitches.length; i++) {
-        expect(result.results[i].inclination, closeTo(expectedPitches[i], 0.5),
-            reason: 'result $i inclination');
+        expect(
+          result.results[i].inclination,
+          closeTo(expectedPitches[i], 0.5),
+          reason: 'result $i inclination',
+        );
       }
     });
 
-    test('recovers alpha despite a large magnetometer offset and gain', () async {
-      // The magnetometer sphere sits far from the accelerometer's: a quarter
-      // of the gain and a hard-iron offset bigger than the field itself. The
-      // paper's starting point of G = M = I still converges here.
-      final data = _syntheticCalibration(
-        magGain: 4000,
-        magOffset: Vector3(-3000, 2200, 4100),
-      );
-      final result = await algorithm.compute(data.measurements);
+    test(
+      'recovers alpha despite a large magnetometer offset and gain',
+      () async {
+        // The magnetometer sphere sits far from the accelerometer's: a quarter
+        // of the gain and a hard-iron offset bigger than the field itself. The
+        // paper's starting point of G = M = I still converges here.
+        final data = _syntheticCalibration(
+          magGain: 4000,
+          magOffset: Vector3(-3000, 2200, 4100),
+        );
+        final result = await algorithm.compute(data.measurements);
 
-      expect(result.rmsError, lessThan(0.05));
+        expect(result.rmsError, lessThan(0.05));
 
-      final azimuths = <double>{};
-      for (int i = 0; i < data.measurements.length; i++) {
-        final r = result.results[i];
-        expect(r.alpha, closeTo(_alphaDeg, 0.1), reason: 'shot $i alpha');
-        if (data.orientations[i].pitch.abs() < 85) {
-          expect(_angleDiff(r.azimuth, data.orientations[i].yaw).abs(),
+        final azimuths = <double>{};
+        for (int i = 0; i < data.measurements.length; i++) {
+          final r = result.results[i];
+          expect(r.alpha, closeTo(_alphaDeg, 0.1), reason: 'shot $i alpha');
+          if (data.orientations[i].pitch.abs() < 85) {
+            expect(
+              _angleDiff(r.azimuth, data.orientations[i].yaw).abs(),
               lessThan(0.2),
-              reason: 'shot $i azimuth');
-          azimuths.add(r.azimuth);
+              reason: 'shot $i azimuth',
+            );
+            azimuths.add(r.azimuth);
+          }
         }
-      }
-      // Guard the actual symptom: azimuth must span the circle, not sit on
-      // two opposite values.
-      expect(azimuths.length, greaterThan(4));
-    });
+        // Guard the actual symptom: azimuth must span the circle, not sit on
+        // two opposite values.
+        expect(azimuths.length, greaterThan(4));
+      },
+    );
 
     test('reports low coverage while directions are still missing', () async {
       // The standard procedure starts with the four horizontal directions,
@@ -692,48 +787,58 @@ void main() {
       // also where the x column of G stops being determined by noise. It is
       // graded, not a step: two vertical shots reach ~0.56 and the full six
       // cube faces ~1.0.
-      final twoVertical =
-          await algorithm.compute(data.measurements.take(18).toList());
+      final twoVertical = await algorithm.compute(
+        data.measurements.take(18).toList(),
+      );
       expect(twoVertical.directionCoverage, closeTo(0.56, 0.05));
       expect(twoVertical.hasUsefulCoverage, isTrue);
 
-      final sixFaces =
-          await algorithm.compute(data.measurements.take(24).toList());
+      final sixFaces = await algorithm.compute(
+        data.measurements.take(24).toList(),
+      );
       expect(sixFaces.directionCoverage, closeTo(1.0, 0.01));
     });
 
-    test('the procedure grouping is immune to aiming error on free shots',
-        () async {
-      // Only the four horizontal directions are grouped (row Ug4 of Heeb's
-      // table); the other ten are aimed only to within ±3°. Free shots never
-      // use the laser direction, so that scatter does not reach the fit.
-      Future<(double, double)> run({required bool procedure}) async {
-        final data = _syntheticCalibration(
-          procedureGroups: procedure,
-          aimingErrorDeg: 3,
-          noiseCounts: 20,
-        );
-        final r = await algorithm.compute(data.measurements);
-        var sumSq = 0.0;
-        for (int i = 0; i < data.measurements.length; i++) {
-          final e = _directionErrorDeg(r.results[i], data.orientations[i]);
-          sumSq += e * e;
+    test(
+      'the procedure grouping is immune to aiming error on free shots',
+      () async {
+        // Only the four horizontal directions are grouped (row Ug4 of Heeb's
+        // table); the other ten are aimed only to within ±3°. Free shots never
+        // use the laser direction, so that scatter does not reach the fit.
+        Future<(double, double)> run({required bool procedure}) async {
+          final data = _syntheticCalibration(
+            procedureGroups: procedure,
+            aimingErrorDeg: 3,
+            noiseCounts: 20,
+          );
+          final r = await algorithm.compute(data.measurements);
+          var sumSq = 0.0;
+          for (int i = 0; i < data.measurements.length; i++) {
+            final e = _directionErrorDeg(r.results[i], data.orientations[i]);
+            sumSq += e * e;
+          }
+          return (r.rmsError, math.sqrt(sumSq / data.measurements.length));
         }
-        return (r.rmsError, math.sqrt(sumSq / data.measurements.length));
-      }
 
-      final (procedureQuality, procedureDirection) = await run(procedure: true);
-      expect(procedureQuality, lessThan(CalibrationService.errorThreshold));
-      expect(procedureDirection, lessThan(0.2));
+        final (procedureQuality, procedureDirection) = await run(
+          procedure: true,
+        );
+        expect(procedureQuality, lessThan(CalibrationService.errorThreshold));
+        expect(procedureDirection, lessThan(0.2));
 
-      // Grouping the roughly aimed directions as well constrains each of
-      // them to one laser direction it was never shot in, and the aiming
-      // scatter goes straight into the result.
-      final (allGroupedQuality, allGroupedDirection) =
-          await run(procedure: false);
-      expect(allGroupedQuality, greaterThan(CalibrationService.errorThreshold));
-      expect(allGroupedDirection, greaterThan(2 * procedureDirection));
-    });
+        // Grouping the roughly aimed directions as well constrains each of
+        // them to one laser direction it was never shot in, and the aiming
+        // scatter goes straight into the result.
+        final (allGroupedQuality, allGroupedDirection) = await run(
+          procedure: false,
+        );
+        expect(
+          allGroupedQuality,
+          greaterThan(CalibrationService.errorThreshold),
+        );
+        expect(allGroupedDirection, greaterThan(2 * procedureDirection));
+      },
+    );
 
     test('rejects a degenerate fit instead of returning it', () async {
       // Randomly assigned groups give the unidirectional constraint nothing
@@ -754,14 +859,18 @@ void main() {
 
       // 40 counts of noise on a ~16000 count full scale is ~0.25%, which the
       // paper puts at well under a degree of direction error.
-      expect(result.rmsError, lessThan(1.0),
-          reason: 'RMS error ${result.rmsError} deg');
+      expect(
+        result.rmsError,
+        lessThan(1.0),
+        reason: 'RMS error ${result.rmsError} deg',
+      );
       for (int i = 0; i < data.measurements.length; i++) {
         if (data.orientations[i].pitch.abs() >= 85) continue;
-        expect(_angleDiff(result.results[i].azimuth, data.orientations[i].yaw)
-            .abs(),
-            lessThan(2.0),
-            reason: 'shot $i azimuth');
+        expect(
+          _angleDiff(result.results[i].azimuth, data.orientations[i].yaw).abs(),
+          lessThan(2.0),
+          reason: 'shot $i azimuth',
+        );
       }
     });
   });
@@ -811,22 +920,22 @@ const double _alphaDeg = 27.0;
 double _rad(double deg) => deg * math.pi / 180;
 
 Matrix3 _rotX(double w) => matrix3FromRowMajor([
-      1, 0, 0, //
-      0, math.cos(w), -math.sin(w), //
-      0, math.sin(w), math.cos(w), //
-    ]);
+  1, 0, 0, //
+  0, math.cos(w), -math.sin(w), //
+  0, math.sin(w), math.cos(w), //
+]);
 
 Matrix3 _rotY(double w) => matrix3FromRowMajor([
-      math.cos(w), 0, math.sin(w), //
-      0, 1, 0, //
-      -math.sin(w), 0, math.cos(w), //
-    ]);
+  math.cos(w), 0, math.sin(w), //
+  0, 1, 0, //
+  -math.sin(w), 0, math.cos(w), //
+]);
 
 Matrix3 _rotZ(double w) => matrix3FromRowMajor([
-      math.cos(w), -math.sin(w), 0, //
-      math.sin(w), math.cos(w), 0, //
-      0, 0, 1, //
-    ]);
+  math.cos(w), -math.sin(w), 0, //
+  math.sin(w), math.cos(w), 0, //
+  0, 0, 1, //
+]);
 
 /// Exact gravity and magnetic field vectors for a device orientation
 /// (all angles in degrees), per equation 2.
@@ -838,7 +947,9 @@ Matrix3 _rotZ(double w) => matrix3FromRowMajor([
 ) {
   final down = Vector3(0, 0, 1);
   final body = _rotX(-_rad(roll)).multiplied(_rotY(-_rad(pitch)));
-  final field = body.multiplied(_rotZ(-_rad(yaw))).multiplied(_rotY(_rad(alpha)));
+  final field = body
+      .multiplied(_rotZ(-_rad(yaw)))
+      .multiplied(_rotY(_rad(alpha)));
   return (body.transformVector(down), field.transformVector(down));
 }
 
@@ -848,13 +959,17 @@ double _directionErrorDeg(CalibrationResult r, _Orientation o) {
   Vector3 unit(double azimuth, double inclination) {
     final a = _rad(azimuth);
     final i = _rad(inclination);
-    return Vector3(math.cos(i) * math.cos(a), math.cos(i) * math.sin(a),
-        math.sin(i));
+    return Vector3(
+      math.cos(i) * math.cos(a),
+      math.cos(i) * math.sin(a),
+      math.sin(i),
+    );
   }
 
-  final cos = unit(r.azimuth, r.inclination)
-      .dot(unit(o.yaw, o.pitch))
-      .clamp(-1.0, 1.0);
+  final cos = unit(
+    r.azimuth,
+    r.inclination,
+  ).dot(unit(o.yaw, o.pitch)).clamp(-1.0, 1.0);
   return math.acos(cos) * 180 / math.pi;
 }
 
@@ -943,29 +1058,34 @@ _SyntheticCalibration _syntheticCalibration({
     final (targetYaw, targetPitch) = _standardDirections[d];
     final precise = d < 4;
     for (int r = 0; r < 4; r++) {
-      final yaw = precise || aimingErrorDeg == 0 ? targetYaw : targetYaw + aim();
-      final pitch =
-          precise || aimingErrorDeg == 0 ? targetPitch : targetPitch + aim();
+      final yaw = precise || aimingErrorDeg == 0
+          ? targetYaw
+          : targetYaw + aim();
+      final pitch = precise || aimingErrorDeg == 0
+          ? targetPitch
+          : targetPitch + aim();
       final roll = r * 90.0;
       final (gt, mt) = _trueVectors(yaw, pitch, roll, _alphaDeg);
       final gs = pG.transformVector(gt) + qG;
       final ms = pM.transformVector(mt) + qM;
 
-      measurements.add(CalibrationMeasurement(
-        gx: gs.x.round() + noise(),
-        gy: gs.y.round() + noise(),
-        gz: gs.z.round() + noise(),
-        mx: ms.x.round() + noise(),
-        my: ms.y.round() + noise(),
-        mz: ms.z.round() + noise(),
-        index: index,
-        enabled: true,
-        group: scrambleGroups
-            ? rng.nextInt(14)
-            : procedureGroups
-                ? (precise ? d : null)
-                : d,
-      ));
+      measurements.add(
+        CalibrationMeasurement(
+          gx: gs.x.round() + noise(),
+          gy: gs.y.round() + noise(),
+          gz: gs.z.round() + noise(),
+          mx: ms.x.round() + noise(),
+          my: ms.y.round() + noise(),
+          mz: ms.z.round() + noise(),
+          index: index,
+          enabled: true,
+          group: scrambleGroups
+              ? rng.nextInt(14)
+              : procedureGroups
+              ? (precise ? d : null)
+              : d,
+        ),
+      );
       orientations.add(_Orientation(yaw, pitch, roll));
       index++;
     }

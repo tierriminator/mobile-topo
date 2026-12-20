@@ -29,7 +29,8 @@ class _CalibrationViewState extends State<CalibrationView> {
     final distoX = context.watch<DistoXService>();
     // Null once all 56 slots are filled
     final nextShot = calibration.suggestedNext;
-    final started = calibration.state == CalibrationState.measuring ||
+    final started =
+        calibration.state == CalibrationState.measuring ||
         calibration.measurementCount > 0;
 
     return PopScope(
@@ -149,27 +150,41 @@ class _CalibrationViewState extends State<CalibrationView> {
     calibration.clear();
     Navigator.pop(context);
   }
-
 }
 
 /// Localized name of a calibration direction.
 String _directionLabel(AppLocalizations l10n, int direction) {
   switch (direction) {
-    case 0: return l10n.calibrationDirection0;
-    case 1: return l10n.calibrationDirection1;
-    case 2: return l10n.calibrationDirection2;
-    case 3: return l10n.calibrationDirection3;
-    case 4: return l10n.calibrationDirection4;
-    case 5: return l10n.calibrationDirection5;
-    case 6: return l10n.calibrationDirection6;
-    case 7: return l10n.calibrationDirection7;
-    case 8: return l10n.calibrationDirection8;
-    case 9: return l10n.calibrationDirection9;
-    case 10: return l10n.calibrationDirection10;
-    case 11: return l10n.calibrationDirection11;
-    case 12: return l10n.calibrationDirection12;
-    case 13: return l10n.calibrationDirection13;
-    default: return l10n.calibrationDirectionN(direction);
+    case 0:
+      return l10n.calibrationDirection0;
+    case 1:
+      return l10n.calibrationDirection1;
+    case 2:
+      return l10n.calibrationDirection2;
+    case 3:
+      return l10n.calibrationDirection3;
+    case 4:
+      return l10n.calibrationDirection4;
+    case 5:
+      return l10n.calibrationDirection5;
+    case 6:
+      return l10n.calibrationDirection6;
+    case 7:
+      return l10n.calibrationDirection7;
+    case 8:
+      return l10n.calibrationDirection8;
+    case 9:
+      return l10n.calibrationDirection9;
+    case 10:
+      return l10n.calibrationDirection10;
+    case 11:
+      return l10n.calibrationDirection11;
+    case 12:
+      return l10n.calibrationDirection12;
+    case 13:
+      return l10n.calibrationDirection13;
+    default:
+      return l10n.calibrationDirectionN(direction);
   }
 }
 
@@ -184,8 +199,10 @@ String _displayLabel(AppLocalizations l10n, int direction, int rollIndex) {
   final vertical = inclination.abs() == 90;
   final upFacesForward = inclination < 0;
   switch (rollIndex) {
-    case 1: return l10n.calibrationDisplayRight;
-    case 3: return l10n.calibrationDisplayLeft;
+    case 1:
+      return l10n.calibrationDisplayRight;
+    case 3:
+      return l10n.calibrationDisplayLeft;
     case 2:
       if (!vertical) return l10n.calibrationDisplayDown;
       return upFacesForward
@@ -200,8 +217,9 @@ String _displayLabel(AppLocalizations l10n, int direction, int rollIndex) {
 }
 
 /// Labels for the forward, right, back and left faces of the cube.
-List<String> _faceLabels(AppLocalizations l10n) =>
-    [for (int d = 0; d < 4; d++) _directionLabel(l10n, d)];
+List<String> _faceLabels(AppLocalizations l10n) => [
+  for (int d = 0; d < 4; d++) _directionLabel(l10n, d),
+];
 
 /// Connection status indicator.
 class _ConnectionIndicator extends StatelessWidget {
@@ -247,13 +265,15 @@ class _WriteBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final isBusy = calibration.state != CalibrationState.idle &&
+    final isBusy =
+        calibration.state != CalibrationState.idle &&
         calibration.state != CalibrationState.measuring;
     final rmsError = calibration.rmsError;
     final isGood =
         rmsError != null && rmsError < CalibrationService.errorThreshold;
-    final background =
-        isGood ? CalibrationShotColors.done : CalibrationShotColors.current;
+    final background = isGood
+        ? CalibrationShotColors.done
+        : CalibrationShotColors.current;
     final foreground = isGood ? Colors.white : Colors.black87;
 
     // Continues the background of the panel above it
@@ -267,8 +287,8 @@ class _WriteBar extends StatelessWidget {
             onPressed: isBusy || !distoX.isConnected
                 ? null
                 : isGood
-                    ? () => _write(context)
-                    : () => _confirmWrite(context, l10n, rmsError),
+                ? () => _write(context)
+                : () => _confirmWrite(context, l10n, rmsError),
             style: FilledButton.styleFrom(
               backgroundColor: background,
               foregroundColor: foreground,
@@ -308,10 +328,12 @@ class _WriteBar extends StatelessWidget {
           color: CalibrationShotColors.currentOutline,
         ),
         title: Text(l10n.calibrationHighErrorTitle),
-        content: Text(l10n.calibrationHighErrorConfirm(
-          rmsError?.toStringAsFixed(2) ?? '–',
-          CalibrationService.errorThreshold.toStringAsFixed(2),
-        )),
+        content: Text(
+          l10n.calibrationHighErrorConfirm(
+            rmsError?.toStringAsFixed(2) ?? '–',
+            CalibrationService.errorThreshold.toStringAsFixed(2),
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -564,9 +586,10 @@ class _NextShotPanel extends StatelessWidget {
                                 color: r == next.rollIndex
                                     ? CalibrationShotColors.current
                                     : filled.contains(next.direction * 4 + r)
-                                        ? CalibrationShotColors.done
-                                        : theme.colorScheme.outline
-                                            .withValues(alpha: 0.3),
+                                    ? CalibrationShotColors.done
+                                    : theme.colorScheme.outline.withValues(
+                                        alpha: 0.3,
+                                      ),
                               ),
                             ),
                         ],
@@ -633,9 +656,11 @@ class _Overview extends StatelessWidget {
                 child: CalibrationCube(
                   currentDirection: null,
                   completedDirections: {
-                    for (int d = 0;
-                        d < CalibrationPositions.relativeDirections.length;
-                        d++)
+                    for (
+                      int d = 0;
+                      d < CalibrationPositions.relativeDirections.length;
+                      d++
+                    )
                       if (!flagged.containsKey(d)) d,
                   },
                   flaggedDirections: flagged.keys.toSet(),
@@ -789,32 +814,32 @@ class _FlaggedDirectionsPanelState extends State<_FlaggedDirectionsPanel> {
   }
 
   Widget _header(AppLocalizations l10n, ThemeData theme, int count) => Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.calibrationDirectionsToRetake,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+    children: [
+      Expanded(
+        child: Text(
+          l10n.calibrationDirectionsToRetake,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: CalibrationShotColors.flagged,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              '$count',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-            ),
+        ),
+      ),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: CalibrationShotColors.flagged,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          '$count',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
           ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 }
 
 /// A direction whose shots should be retaken, with a hint per suspect shot

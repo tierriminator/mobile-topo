@@ -85,7 +85,6 @@ class CalibrationService extends ChangeNotifier {
   /// write is not echoed back correctly.
   static const int _memoryAttempts = 4;
 
-
   /// Which position slots (0-55) are filled, and by which measurement index.
   /// Key: slot index, Value: measurement list index.
   final Map<int, int> _filledSlots = {};
@@ -194,7 +193,9 @@ class CalibrationService extends ChangeNotifier {
       null,
     );
     for (final MapEntry(key: slot, value: i) in _filledSlots.entries) {
-      if (i < positions.length) positions[i] = CalibrationPositions.bySlot(slot);
+      if (i < positions.length) {
+        positions[i] = CalibrationPositions.bySlot(slot);
+      }
     }
 
     final measurements = List.of(_measurements);
@@ -307,7 +308,10 @@ class CalibrationService extends ChangeNotifier {
     _measurements = [for (final i in keep) _measurements[i]];
     _results = results == null
         ? null
-        : [for (final i in keep) if (i < results.length) results[i]];
+        : [
+            for (final i in keep)
+              if (i < results.length) results[i],
+          ];
     _undoableShots = 0;
 
     _updateSuggestedNext();
@@ -369,9 +373,11 @@ class CalibrationService extends ChangeNotifier {
     _filledSlots[next.slotIndex] = _measurements.length - 1;
     _undoableShots++;
 
-    debugPrint('CalibrationService: added measurement #${measurement.index} '
-        'for slot ${next.slotIndex} (direction ${next.direction}, '
-        'group ${measurement.group})');
+    debugPrint(
+      'CalibrationService: added measurement #${measurement.index} '
+      'for slot ${next.slotIndex} (direction ${next.direction}, '
+      'group ${measurement.group})',
+    );
 
     _updateSuggestedNext();
     _pendingAccel = null;
@@ -383,7 +389,9 @@ class CalibrationService extends ChangeNotifier {
 
   /// Called when a memory reply packet is received.
   void onMemoryReply(DistoXMemoryReply reply) {
-    final hex = reply.data.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ');
+    final hex = reply.data
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join(' ');
     final completer = _memoryReplyCompleter;
 
     // Only the reply for the address we are waiting on is meaningful. Replies
@@ -398,8 +406,10 @@ class CalibrationService extends ChangeNotifier {
       return;
     }
 
-    debugPrint('CalibrationService: ignoring unexpected memory reply at '
-        '0x${reply.address.toRadixString(16)} (data=$hex)');
+    debugPrint(
+      'CalibrationService: ignoring unexpected memory reply at '
+      '0x${reply.address.toRadixString(16)} (data=$hex)',
+    );
   }
 
   /// Send one memory command and wait for the reply for [address].
@@ -415,8 +425,10 @@ class CalibrationService extends ChangeNotifier {
       await _distoX.sendCommand(command);
       return await completer.future.timeout(_memoryReplyTimeout);
     } catch (e) {
-      debugPrint('CalibrationService: no reply for '
-          '0x${address.toRadixString(16)} ($e)');
+      debugPrint(
+        'CalibrationService: no reply for '
+        '0x${address.toRadixString(16)} ($e)',
+      );
       return null;
     } finally {
       if (_memoryReplyCompleter == completer) {
@@ -438,11 +450,13 @@ class CalibrationService extends ChangeNotifier {
       );
       if (echo != null && _bytesEqual(echo, data)) return true;
 
-      debugPrint('CalibrationService: write to '
-          '0x${address.toRadixString(16)} '
-          '${echo == null ? "unacknowledged" : "echoed back ${_hex(echo)} "
-              "instead of ${_hex(data)}"} '
-          '(attempt $attempt of $_memoryAttempts)');
+      debugPrint(
+        'CalibrationService: write to '
+        '0x${address.toRadixString(16)} '
+        '${echo == null ? "unacknowledged" : "echoed back ${_hex(echo)} "
+                  "instead of ${_hex(data)}"} '
+        '(attempt $attempt of $_memoryAttempts)',
+      );
     }
     return false;
   }
@@ -455,9 +469,11 @@ class CalibrationService extends ChangeNotifier {
         address,
       );
       if (data != null) return data;
-      debugPrint('CalibrationService: retrying read of '
-          '0x${address.toRadixString(16)} '
-          '(attempt $attempt of $_memoryAttempts)');
+      debugPrint(
+        'CalibrationService: retrying read of '
+        '0x${address.toRadixString(16)} '
+        '(attempt $attempt of $_memoryAttempts)',
+      );
     }
     return null;
   }
@@ -483,7 +499,8 @@ class CalibrationService extends ChangeNotifier {
 
     final enabledCount = _measurements.where((m) => m.enabled).length;
     if (enabledCount < CalibrationAlgorithm.minMeasurements) {
-      _error = 'Need at least ${CalibrationAlgorithm.minMeasurements} enabled '
+      _error =
+          'Need at least ${CalibrationAlgorithm.minMeasurements} enabled '
           'measurements, have $enabledCount';
       notifyListeners();
       return;
@@ -518,15 +535,21 @@ class CalibrationService extends ChangeNotifier {
       }
       _results = expandedResults;
 
-      debugPrint('Calibration computed: quality = '
-          '${_rmsError?.toStringAsFixed(3)} (limit $errorThreshold), '
-          'coverage = ${_directionCoverage?.toStringAsFixed(2)}, '
-          'iterations = $_iterations');
-      debugPrint('Error by cause: ${result.errorBreakdown}, '
-          'alpha = ${result.alpha.toStringAsFixed(2)}°');
+      debugPrint(
+        'Calibration computed: quality = '
+        '${_rmsError?.toStringAsFixed(3)} (limit $errorThreshold), '
+        'coverage = ${_directionCoverage?.toStringAsFixed(2)}, '
+        'iterations = $_iterations',
+      );
+      debugPrint(
+        'Error by cause: ${result.errorBreakdown}, '
+        'alpha = ${result.alpha.toStringAsFixed(2)}°',
+      );
 
       // Debug: print measurement statistics
-      final enabledMeasurements = _measurements.where((m) => m.enabled).toList();
+      final enabledMeasurements = _measurements
+          .where((m) => m.enabled)
+          .toList();
       if (enabledMeasurements.isNotEmpty) {
         final gxRange = enabledMeasurements.map((m) => m.gx).toList()..sort();
         final gyRange = enabledMeasurements.map((m) => m.gy).toList()..sort();
@@ -534,9 +557,15 @@ class CalibrationService extends ChangeNotifier {
         final mxRange = enabledMeasurements.map((m) => m.mx).toList()..sort();
         final myRange = enabledMeasurements.map((m) => m.my).toList()..sort();
         final mzRange = enabledMeasurements.map((m) => m.mz).toList()..sort();
-        debugPrint('Measurement stats (${enabledMeasurements.length} enabled):');
-        debugPrint('  G ranges: X=[${gxRange.first}, ${gxRange.last}], Y=[${gyRange.first}, ${gyRange.last}], Z=[${gzRange.first}, ${gzRange.last}]');
-        debugPrint('  M ranges: X=[${mxRange.first}, ${mxRange.last}], Y=[${myRange.first}, ${myRange.last}], Z=[${mzRange.first}, ${mzRange.last}]');
+        debugPrint(
+          'Measurement stats (${enabledMeasurements.length} enabled):',
+        );
+        debugPrint(
+          '  G ranges: X=[${gxRange.first}, ${gxRange.last}], Y=[${gyRange.first}, ${gyRange.last}], Z=[${gzRange.first}, ${gzRange.last}]',
+        );
+        debugPrint(
+          '  M ranges: X=[${mxRange.first}, ${mxRange.last}], Y=[${myRange.first}, ${myRange.last}], Z=[${mzRange.first}, ${mzRange.last}]',
+        );
 
         // Print group and direction distribution
         final groupCounts = <int, int>{};
@@ -561,37 +590,61 @@ class CalibrationService extends ChangeNotifier {
       // Debug: print coefficient values
       final c = _coefficients!;
       debugPrint('Coefficients aG:');
-      debugPrint('  [${c.aG.entry(0,0).toStringAsFixed(4)}, ${c.aG.entry(0,1).toStringAsFixed(4)}, ${c.aG.entry(0,2).toStringAsFixed(4)}]');
-      debugPrint('  [${c.aG.entry(1,0).toStringAsFixed(4)}, ${c.aG.entry(1,1).toStringAsFixed(4)}, ${c.aG.entry(1,2).toStringAsFixed(4)}]');
-      debugPrint('  [${c.aG.entry(2,0).toStringAsFixed(4)}, ${c.aG.entry(2,1).toStringAsFixed(4)}, ${c.aG.entry(2,2).toStringAsFixed(4)}]');
-      debugPrint('Coefficients bG: [${c.bG.x.toStringAsFixed(4)}, ${c.bG.y.toStringAsFixed(4)}, ${c.bG.z.toStringAsFixed(4)}]');
+      debugPrint(
+        '  [${c.aG.entry(0, 0).toStringAsFixed(4)}, ${c.aG.entry(0, 1).toStringAsFixed(4)}, ${c.aG.entry(0, 2).toStringAsFixed(4)}]',
+      );
+      debugPrint(
+        '  [${c.aG.entry(1, 0).toStringAsFixed(4)}, ${c.aG.entry(1, 1).toStringAsFixed(4)}, ${c.aG.entry(1, 2).toStringAsFixed(4)}]',
+      );
+      debugPrint(
+        '  [${c.aG.entry(2, 0).toStringAsFixed(4)}, ${c.aG.entry(2, 1).toStringAsFixed(4)}, ${c.aG.entry(2, 2).toStringAsFixed(4)}]',
+      );
+      debugPrint(
+        'Coefficients bG: [${c.bG.x.toStringAsFixed(4)}, ${c.bG.y.toStringAsFixed(4)}, ${c.bG.z.toStringAsFixed(4)}]',
+      );
       debugPrint('Coefficients aM:');
-      debugPrint('  [${c.aM.entry(0,0).toStringAsFixed(4)}, ${c.aM.entry(0,1).toStringAsFixed(4)}, ${c.aM.entry(0,2).toStringAsFixed(4)}]');
-      debugPrint('  [${c.aM.entry(1,0).toStringAsFixed(4)}, ${c.aM.entry(1,1).toStringAsFixed(4)}, ${c.aM.entry(1,2).toStringAsFixed(4)}]');
-      debugPrint('  [${c.aM.entry(2,0).toStringAsFixed(4)}, ${c.aM.entry(2,1).toStringAsFixed(4)}, ${c.aM.entry(2,2).toStringAsFixed(4)}]');
-      debugPrint('Coefficients bM: [${c.bM.x.toStringAsFixed(4)}, ${c.bM.y.toStringAsFixed(4)}, ${c.bM.z.toStringAsFixed(4)}]');
+      debugPrint(
+        '  [${c.aM.entry(0, 0).toStringAsFixed(4)}, ${c.aM.entry(0, 1).toStringAsFixed(4)}, ${c.aM.entry(0, 2).toStringAsFixed(4)}]',
+      );
+      debugPrint(
+        '  [${c.aM.entry(1, 0).toStringAsFixed(4)}, ${c.aM.entry(1, 1).toStringAsFixed(4)}, ${c.aM.entry(1, 2).toStringAsFixed(4)}]',
+      );
+      debugPrint(
+        '  [${c.aM.entry(2, 0).toStringAsFixed(4)}, ${c.aM.entry(2, 1).toStringAsFixed(4)}, ${c.aM.entry(2, 2).toStringAsFixed(4)}]',
+      );
+      debugPrint(
+        'Coefficients bM: [${c.bM.x.toStringAsFixed(4)}, ${c.bM.y.toStringAsFixed(4)}, ${c.bM.z.toStringAsFixed(4)}]',
+      );
 
       // The A matrices act on raw counts already scaled by
       // CalibrationCoefficients.rawUnit (1/24000), so their diagonal should
       // come out around 1 — roughly 24000 / (counts per unit field). Report
       // the raw sphere radii too: those are what decide whether the required
       // gain fits the device's fixed point format at all.
-      debugPrint('  aG diagonal: [${c.aG.entry(0,0).toStringAsFixed(4)}, '
-          '${c.aG.entry(1,1).toStringAsFixed(4)}, ${c.aG.entry(2,2).toStringAsFixed(4)}]');
-      debugPrint('  aM diagonal: [${c.aM.entry(0,0).toStringAsFixed(4)}, '
-          '${c.aM.entry(1,1).toStringAsFixed(4)}, ${c.aM.entry(2,2).toStringAsFixed(4)}]');
+      debugPrint(
+        '  aG diagonal: [${c.aG.entry(0, 0).toStringAsFixed(4)}, '
+        '${c.aG.entry(1, 1).toStringAsFixed(4)}, ${c.aG.entry(2, 2).toStringAsFixed(4)}]',
+      );
+      debugPrint(
+        '  aM diagonal: [${c.aM.entry(0, 0).toStringAsFixed(4)}, '
+        '${c.aM.entry(1, 1).toStringAsFixed(4)}, ${c.aM.entry(2, 2).toStringAsFixed(4)}]',
+      );
 
       final saturated = c.saturatedElements;
       if (saturated.isNotEmpty) {
-        debugPrint('WARNING: coefficients exceed the device fixed point range '
-            '(|a| <= ${CalibrationCoefficients.maxMatrixElement}, '
-            '|b| <= ${CalibrationCoefficients.maxBiasComponent}): '
-            '${saturated.join(", ")}');
+        debugPrint(
+          'WARNING: coefficients exceed the device fixed point range '
+          '(|a| <= ${CalibrationCoefficients.maxMatrixElement}, '
+          '|b| <= ${CalibrationCoefficients.maxBiasComponent}): '
+          '${saturated.join(", ")}',
+        );
       }
 
       _referenceBearing = _findReferenceBearing();
-      debugPrint('Reference bearing: '
-          '${_referenceBearing?.toStringAsFixed(1)}°');
+      debugPrint(
+        'Reference bearing: '
+        '${_referenceBearing?.toStringAsFixed(1)}°',
+      );
       if (_suggestedNext == null) debugPrint('Diagnosis: $diagnosis');
       notifyListeners();
     } on CalibrationException catch (e) {
@@ -632,11 +685,14 @@ class CalibrationService extends ChangeNotifier {
     // 0/180).
     final saturated = c.saturatedElements;
     if (saturated.isNotEmpty) {
-      _error = 'Calibration coefficients exceed the range the DistoX can store '
+      _error =
+          'Calibration coefficients exceed the range the DistoX can store '
           '(${saturated.join(", ")}). The sensor gain is too far from the '
           'device scale factor for these measurements to be written.';
-      debugPrint('ERROR: Refusing to write unrepresentable coefficients: '
-          '${saturated.join(", ")}');
+      debugPrint(
+        'ERROR: Refusing to write unrepresentable coefficients: '
+        '${saturated.join(", ")}',
+      );
       notifyListeners();
       return false;
     }
@@ -661,11 +717,14 @@ class CalibrationService extends ChangeNotifier {
         final chunk = bytes.sublist(i, i + 4);
 
         if (!await _writeMemoryChunk(address, chunk)) {
-          _error = 'The DistoX did not confirm the calibration data at '
+          _error =
+              'The DistoX did not confirm the calibration data at '
               '0x${address.toRadixString(16)}. The coefficients are only '
               'partly written — reconnect and try again.';
-          debugPrint('ERROR: giving up writing coefficients at '
-              '0x${address.toRadixString(16)} after $_memoryAttempts attempts');
+          debugPrint(
+            'ERROR: giving up writing coefficients at '
+            '0x${address.toRadixString(16)} after $_memoryAttempts attempts',
+          );
           _state = CalibrationState.idle;
           notifyListeners();
           return false;
@@ -709,7 +768,8 @@ class CalibrationService extends ChangeNotifier {
         final address = coefficientAddress + i;
         final chunk = await _readMemoryChunk(address);
         if (chunk == null) {
-          _error = 'The DistoX did not answer the read of '
+          _error =
+              'The DistoX did not answer the read of '
               '0x${address.toRadixString(16)}.';
           _state = CalibrationState.idle;
           notifyListeners();

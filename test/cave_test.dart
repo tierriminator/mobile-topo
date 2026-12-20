@@ -21,33 +21,32 @@ void main() {
       );
 
   Cave cave() => Cave(
-        id: 'cave',
-        name: 'Cave',
-        sections: [section('root')],
-        areas: [
+    id: 'cave',
+    name: 'Cave',
+    sections: [section('root')],
+    areas: [
+      Area(
+        id: 'area',
+        name: 'Area',
+        sections: [section('a1')],
+        subAreas: [
           Area(
-            id: 'area',
-            name: 'Area',
-            sections: [section('a1')],
-            subAreas: [
-              Area(
-                id: 'sub',
-                name: 'Sub',
-                sections: [section('a2')],
-                createdAt: now,
-                modifiedAt: now,
-              ),
-            ],
+            id: 'sub',
+            name: 'Sub',
+            sections: [section('a2')],
             createdAt: now,
             modifiedAt: now,
           ),
         ],
         createdAt: now,
         modifiedAt: now,
-      );
+      ),
+    ],
+    createdAt: now,
+    modifiedAt: now,
+  );
 
-  const stretch =
-      MeasuredDistance(Point(1, 0), Point(1, 1), 5.0, 90.0, 0.0);
+  const stretch = MeasuredDistance(Point(1, 0), Point(1, 1), 5.0, 90.0, 0.0);
 
   group('Cave', () {
     test('allSections includes sections nested in areas', () {
@@ -62,18 +61,27 @@ void main() {
     });
 
     test('removeSection removes a deeply nested section', () {
-      expect(cave().removeSection('a2').allSections.map((s) => s.id),
-          ['root', 'a1']);
-      expect(cave().removeSection('root').allSections.map((s) => s.id),
-          ['a1', 'a2']);
+      expect(cave().removeSection('a2').allSections.map((s) => s.id), [
+        'root',
+        'a1',
+      ]);
+      expect(cave().removeSection('root').allSections.map((s) => s.id), [
+        'a1',
+        'a2',
+      ]);
     });
   });
 
   group('Trips', () {
     final trip = Trip(id: 'trip', date: now, declination: 2.5, createdAt: now);
     const tripStretch = MeasuredDistance(
-        Point(1, 0), Point(1, 1), 5.0, 90.0, 0.0,
-        tripId: 'trip');
+      Point(1, 0),
+      Point(1, 1),
+      5.0,
+      90.0,
+      0.0,
+      tripId: 'trip',
+    );
 
     test('combinedSurvey corrects azimuths by the trip declination', () {
       final c = cave()
@@ -87,39 +95,51 @@ void main() {
 
     group('automatic declination', () {
       final autoTrip = Trip(
-          id: 'trip',
-          date: DateTime(2026, 10, 20),
-          declination: 2.5,
-          autoDeclination: true,
-          createdAt: now);
+        id: 'trip',
+        date: DateTime(2026, 10, 20),
+        declination: 2.5,
+        autoDeclination: true,
+        createdAt: now,
+      );
       const bern = GeoPosition(46.95108, 7.43864);
       const reference = ReferencePoint(Point(1, 0), 2600000, 1200000, 500);
 
       Cave withReference(List<ReferencePoint> refs) => cave()
           .addTrip(autoTrip)
-          .replaceSection(Section(
-            id: 'root',
-            name: 'root',
-            survey: Survey(stretches: const [tripStretch], referencePoints: refs),
-            createdAt: now,
-            modifiedAt: now,
-          ));
+          .replaceSection(
+            Section(
+              id: 'root',
+              name: 'root',
+              survey: Survey(
+                stretches: const [tripStretch],
+                referencePoints: refs,
+              ),
+              createdAt: now,
+              modifiedAt: now,
+            ),
+          );
 
       test('is computed at the first reference point in Swiss grid', () {
         const later = ReferencePoint(Point(2, 0), 0, 0, 0);
         final c = withReference(const [reference, later]);
         expect(c.firstReferencePoint, reference);
         expect(c.declinationPosition.latitude, closeTo(bern.latitude, 1e-4));
-        expect(c.declinationOf(autoTrip),
-            closeTo(MagneticDeclination.at(bern, autoTrip.date), 1e-3));
+        expect(
+          c.declinationOf(autoTrip),
+          closeTo(MagneticDeclination.at(bern, autoTrip.date), 1e-3),
+        );
       });
 
-      test('is computed at the Hölloch if the first point is not in the grid',
-          () {
-        const local = ReferencePoint(Point(1, 0), 0, 0, 0);
-        expect(withReference(const [local, reference]).declinationPosition,
-            GeoPosition.hoelloch);
-      });
+      test(
+        'is computed at the Hölloch if the first point is not in the grid',
+        () {
+          const local = ReferencePoint(Point(1, 0), 0, 0, 0);
+          expect(
+            withReference(const [local, reference]).declinationPosition,
+            GeoPosition.hoelloch,
+          );
+        },
+      );
 
       test('is computed at the first reference point in other systems', () {
         const lonLat = ReferencePoint(Point(1, 0), 18.4, -33.9, 0);
@@ -127,8 +147,10 @@ void main() {
             .copyWith(coordinateSystem: CoordinateSystem.wgs84);
         expect(c.declinationPosition, const GeoPosition(-33.9, 18.4));
         // In the Swiss grid, the same numbers are local coordinates
-        expect(withReference(const [lonLat]).declinationPosition,
-            GeoPosition.hoelloch);
+        expect(
+          withReference(const [lonLat]).declinationPosition,
+          GeoPosition.hoelloch,
+        );
       });
 
       test('is computed at the Hölloch without a reference point', () {
@@ -138,43 +160,58 @@ void main() {
       });
 
       test('is turned to grid north at the reference point', () {
-        const atHoelloch = ReferencePoint(Point(1, 0),
-            GeoPosition.hoellochEast, GeoPosition.hoellochNorth, 735);
+        const atHoelloch = ReferencePoint(
+          Point(1, 0),
+          GeoPosition.hoellochEast,
+          GeoPosition.hoellochNorth,
+          735,
+        );
         final c = withReference(const [atHoelloch]);
         final trueDeclination = MagneticDeclination.at(
-            GeoPosition.hoelloch, autoTrip.date);
-        expect(c.automaticDeclination(autoTrip.date),
-            closeTo(trueDeclination, 1e-6));
+          GeoPosition.hoelloch,
+          autoTrip.date,
+        );
+        expect(
+          c.automaticDeclination(autoTrip.date),
+          closeTo(trueDeclination, 1e-6),
+        );
         // Grid north lies about a degree west of true north there
         expect(c.gridConvergence, closeTo(-0.99, 0.03));
-        expect(c.declinationOf(autoTrip),
-            closeTo(trueDeclination + c.gridConvergence, 1e-9));
+        expect(
+          c.declinationOf(autoTrip),
+          closeTo(trueDeclination + c.gridConvergence, 1e-9),
+        );
 
         // A manual declination is already against map north
-        expect(c.declinationOf(autoTrip.copyWith(autoDeclination: false)),
-            2.5);
+        expect(c.declinationOf(autoTrip.copyWith(autoDeclination: false)), 2.5);
       });
 
       test('is turned at the Hölloch without a usable reference point', () {
         const local = ReferencePoint(Point(1, 0), 0, 0, 0);
-        expect(withReference(const [local]).gridConvergence,
-            closeTo(-0.99, 0.03));
+        expect(
+          withReference(const [local]).gridConvergence,
+          closeTo(-0.99, 0.03),
+        );
         expect(withReference(const []).gridConvergence, closeTo(-0.99, 0.03));
         // In UTM, the Hölloch is close to the central meridian
         expect(
-            withReference(const [])
-                .copyWith(coordinateSystem: const Utm(32))
-                .gridConvergence,
-            closeTo(0.155, 0.005));
+          withReference(const [])
+              .copyWith(coordinateSystem: const Utm(32))
+              .gridConvergence,
+          closeTo(0.155, 0.005),
+        );
       });
 
       test('corrects azimuths instead of the manual declination', () {
         final c = withReference(const []);
-        final expected = 90 +
+        final expected =
+            90 +
             MagneticDeclination.at(GeoPosition.hoelloch, autoTrip.date) +
             c.gridConvergence;
-        expect(c.combinedSurvey.stretches.single.azimut,
-            closeTo(expected, 1e-9));
+        expect(
+          c.combinedSurvey.stretches.single.azimut,
+          closeTo(expected, 1e-9),
+        );
       });
 
       test('positions are computed in metres from degrees', () {
@@ -196,11 +233,16 @@ void main() {
       });
 
       group('points entered in another system', () {
-        const swissPoint = ReferencePoint(Point(1, 0), 2709400, 1204300, 650,
-            coordinateSystem: CoordinateSystem.swiss);
+        const swissPoint = ReferencePoint(
+          Point(1, 0),
+          2709400,
+          1204300,
+          650,
+          coordinateSystem: CoordinateSystem.swiss,
+        );
         final position = CoordinateSystem.swiss.toGeo(2709400, 1204300)!;
-        Cave utmCave(List<ReferencePoint> refs) => withReference(refs)
-            .copyWith(coordinateSystem: const Utm(32));
+        Cave utmCave(List<ReferencePoint> refs) =>
+            withReference(refs).copyWith(coordinateSystem: const Utm(32));
 
         test('keep their own system for their position', () {
           final c = utmCave(const [swissPoint]);
@@ -226,30 +268,41 @@ void main() {
         });
 
         test('are kept as they are when they fit no system', () {
-          const local = ReferencePoint(Point(1, 0), 10, 20, 30,
-              coordinateSystem: CoordinateSystem.swiss);
+          const local = ReferencePoint(
+            Point(1, 0),
+            10,
+            20,
+            30,
+            coordinateSystem: CoordinateSystem.swiss,
+          );
           expect(utmCave(const [local]).inCoordinateSystem(local), same(local));
         });
 
-        test('are stored in the cave\'s system once East or North is edited',
-            () {
-          final c = utmCave(const [swissPoint]);
-          final shown = c.inCoordinateSystem(swissPoint);
+        test(
+          'are stored in the cave\'s system once East or North is edited',
+          () {
+            final c = utmCave(const [swissPoint]);
+            final shown = c.inCoordinateSystem(swissPoint);
 
-          // Other edits keep the coordinates as entered
-          final renamed = c.editedReferencePoint(
-              swissPoint, shown.copyWith(id: const Point(2, 0), altitude: 700));
-          expect(renamed.id, const Point(2, 0));
-          expect(renamed.altitude, 700);
-          expect(renamed.east, 2709400);
-          expect(renamed.coordinateSystem, CoordinateSystem.swiss);
+            // Other edits keep the coordinates as entered
+            final renamed = c.editedReferencePoint(
+              swissPoint,
+              shown.copyWith(id: const Point(2, 0), altitude: 700),
+            );
+            expect(renamed.id, const Point(2, 0));
+            expect(renamed.altitude, 700);
+            expect(renamed.east, 2709400);
+            expect(renamed.coordinateSystem, CoordinateSystem.swiss);
 
-          final moved = c.editedReferencePoint(
-              swissPoint, shown.copyWith(east: 512000));
-          expect(moved.east, 512000);
-          expect(moved.north, shown.north);
-          expect(moved.coordinateSystem, const Utm(32));
-        });
+            final moved = c.editedReferencePoint(
+              swissPoint,
+              shown.copyWith(east: 512000),
+            );
+            expect(moved.east, 512000);
+            expect(moved.north, shown.north);
+            expect(moved.coordinateSystem, const Utm(32));
+          },
+        );
 
         test('untagged ones take the system they come into', () {
           const untagged = ReferencePoint(Point(1, 0), 1, 2, 3);
@@ -257,34 +310,41 @@ void main() {
             stretches: [],
             referencePoints: [untagged, swissPoint],
           ).withReferenceSystem(const Utm(32));
-          expect(survey.referencePoints.first.coordinateSystem,
-              const Utm(32));
+          expect(survey.referencePoints.first.coordinateSystem, const Utm(32));
           expect(survey.referencePoints.last, same(swissPoint));
         });
 
         test('keep their system through JSON', () {
           final copy = ReferencePoint.fromJson(swissPoint.toJson());
           expect(copy.coordinateSystem, CoordinateSystem.swiss);
-          expect(ReferencePoint.fromJson(
-                  const ReferencePoint(Point(1, 0), 1, 2, 3).toJson())
-              .coordinateSystem,
-              isNull);
+          expect(
+            ReferencePoint.fromJson(
+              const ReferencePoint(Point(1, 0), 1, 2, 3).toJson(),
+            ).coordinateSystem,
+            isNull,
+          );
         });
       });
 
       test('the coordinate system is stored with the cave', () {
         final file = CaveFile(
-            id: 'c',
-            name: 'c',
-            coordinateSystem: const Utm(33, south: true),
-            createdAt: now,
-            modifiedAt: now);
-        expect(CaveFile.fromJson(file.toJson()).coordinateSystem,
-            const Utm(33, south: true));
+          id: 'c',
+          name: 'c',
+          coordinateSystem: const Utm(33, south: true),
+          createdAt: now,
+          modifiedAt: now,
+        );
+        expect(
+          CaveFile.fromJson(file.toJson()).coordinateSystem,
+          const Utm(33, south: true),
+        );
 
         // Caves stored before there was a choice are in the Swiss grid
         final json = file.toJson()..remove('coordinateSystem');
-        expect(CaveFile.fromJson(json).coordinateSystem, CoordinateSystem.swiss);
+        expect(
+          CaveFile.fromJson(json).coordinateSystem,
+          CoordinateSystem.swiss,
+        );
       });
 
       test('survives a JSON round trip of the trip', () {
@@ -304,9 +364,13 @@ void main() {
 
     test('a trip made active is the active one until another is', () {
       final newer = Trip(
-          id: 'newer', date: now, createdAt: now.add(const Duration(hours: 1)));
-      final activated =
-          trip.copyWith(activatedAt: now.add(const Duration(hours: 2)));
+        id: 'newer',
+        date: now,
+        createdAt: now.add(const Duration(hours: 1)),
+      );
+      final activated = trip.copyWith(
+        activatedAt: now.add(const Duration(hours: 2)),
+      );
       final c = cave().addTrip(activated).addTrip(newer);
       expect(c.activeTrip, same(activated));
 
@@ -314,7 +378,10 @@ void main() {
       expect(c.removeTrip('trip').activeTrip, same(newer));
 
       final newest = Trip(
-          id: 'newest', date: now, createdAt: now.add(const Duration(hours: 3)));
+        id: 'newest',
+        date: now,
+        createdAt: now.add(const Duration(hours: 3)),
+      );
       expect(c.addTrip(newest).activeTrip, same(newest));
     });
 
@@ -331,8 +398,13 @@ void main() {
       final shared = Trip(id: 'shared', date: now, createdAt: now);
       final unused = Trip(id: 'unused', date: now, createdAt: now);
       const sharedStretch = MeasuredDistance(
-          Point(1, 1), Point(1, 2), 5.0, 90.0, 0.0,
-          tripId: 'shared');
+        Point(1, 1),
+        Point(1, 2),
+        5.0,
+        90.0,
+        0.0,
+        tripId: 'shared',
+      );
       final c = cave()
           .addTrip(trip)
           .addTrip(shared)
@@ -349,8 +421,13 @@ void main() {
       final shared = Trip(id: 'shared', date: now, createdAt: now);
       final unused = Trip(id: 'unused', date: now, createdAt: now);
       const sharedStretch = MeasuredDistance(
-          Point(1, 1), Point(1, 2), 5.0, 90.0, 0.0,
-          tripId: 'shared');
+        Point(1, 1),
+        Point(1, 2),
+        5.0,
+        90.0,
+        0.0,
+        tripId: 'shared',
+      );
       final a2 = section('a2', [sharedStretch, tripStretch, sharedStretch]);
       final c = cave()
           .addTrip(trip)
@@ -371,8 +448,12 @@ void main() {
 
     test('Trip survives a JSON round trip', () {
       final original = Trip(
-          id: 't', date: DateTime.utc(2026, 10, 8), declination: -1.5,
-          comment: 'Anna, Ben', createdAt: DateTime.utc(2026, 10, 9, 8, 30));
+        id: 't',
+        date: DateTime.utc(2026, 10, 8),
+        declination: -1.5,
+        comment: 'Anna, Ben',
+        createdAt: DateTime.utc(2026, 10, 9, 8, 30),
+      );
       final copy = Trip.fromJson(original.toJson());
       expect(copy.id, 't');
       expect(copy.date, original.date);
@@ -383,9 +464,12 @@ void main() {
       expect(original.toJson().containsKey('activatedAt'), isFalse);
 
       final activated = original.copyWith(
-          activatedAt: DateTime.utc(2026, 10, 10, 7));
-      expect(Trip.fromJson(activated.toJson()).activatedAt,
-          activated.activatedAt);
+        activatedAt: DateTime.utc(2026, 10, 10, 7),
+      );
+      expect(
+        Trip.fromJson(activated.toJson()).activatedAt,
+        activated.activatedAt,
+      );
     });
   });
 
@@ -396,10 +480,13 @@ void main() {
         ..selectSection(c, c.allSections.firstWhere((s) => s.id == 'a1'));
 
       final changed = state.changeSection(
-          'a1', (s) => s.copyWith(survey: s.survey.addStretch(stretch)));
+        'a1',
+        (s) => s.copyWith(survey: s.survey.addStretch(stretch)),
+      );
 
-      final a1 =
-          state.selectedCave!.allSections.firstWhere((s) => s.id == 'a1');
+      final a1 = state.selectedCave!.allSections.firstWhere(
+        (s) => s.id == 'a1',
+      );
       expect(a1.survey.stretches, [stretch]);
       expect(identical(a1, state.selectedSection), isTrue);
       expect(identical(changed, a1), isTrue);
@@ -411,9 +498,13 @@ void main() {
       const other = MeasuredDistance(Point(1, 1), Point(1, 2), 3, 0, 0);
 
       state.changeSection(
-          'root', (s) => s.copyWith(survey: s.survey.addStretch(stretch)));
+        'root',
+        (s) => s.copyWith(survey: s.survey.addStretch(stretch)),
+      );
       state.changeSection(
-          'root', (s) => s.copyWith(survey: s.survey.addStretch(other)));
+        'root',
+        (s) => s.copyWith(survey: s.survey.addStretch(other)),
+      );
 
       expect(state.selectedSection!.survey.stretches, [stretch, other]);
     });
@@ -423,15 +514,18 @@ void main() {
       final state = SelectionState()..selectSection(c, c.sections.first);
 
       final changed = state.changeSection(
-          'a1', (s) => s.copyWith(survey: s.survey.addStretch(stretch)));
+        'a1',
+        (s) => s.copyWith(survey: s.survey.addStretch(stretch)),
+      );
 
       expect(changed, isNull);
       expect(
-          state.selectedCave!.allSections
-              .firstWhere((s) => s.id == 'a1')
-              .survey
-              .stretches,
-          isEmpty);
+        state.selectedCave!.allSections
+            .firstWhere((s) => s.id == 'a1')
+            .survey
+            .stretches,
+        isEmpty,
+      );
     });
 
     test('removeCave clears the selection only if it is in that cave', () {
@@ -471,7 +565,9 @@ void main() {
       final c = cave();
       final state = SelectionState()..selectSection(c, c.sections.first);
       state.changeSection(
-          'root', (s) => s.copyWith(survey: s.survey.addStretch(stretch)));
+        'root',
+        (s) => s.copyWith(survey: s.survey.addStretch(stretch)),
+      );
 
       // A stale copy of the cave, as the explorer may hold it
       final withTrip = c.addTrip(Trip(id: 'trip', date: now, createdAt: now));

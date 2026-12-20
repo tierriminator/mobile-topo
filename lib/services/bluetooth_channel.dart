@@ -14,10 +14,12 @@ import 'package:flutter/services.dart';
 /// state.
 class BluetoothChannel {
   static const MethodChannel _channel = MethodChannel('mobile_topo/bluetooth');
-  static const EventChannel _dataChannel =
-      EventChannel('mobile_topo/bluetooth/data');
-  static const EventChannel _stateChannel =
-      EventChannel('mobile_topo/bluetooth/state');
+  static const EventChannel _dataChannel = EventChannel(
+    'mobile_topo/bluetooth/data',
+  );
+  static const EventChannel _stateChannel = EventChannel(
+    'mobile_topo/bluetooth/state',
+  );
 
   static BluetoothChannel? _instance;
   static BluetoothChannel get instance => _instance ??= BluetoothChannel._();
@@ -49,10 +51,12 @@ class BluetoothChannel {
         final map = Map<String, dynamic>.from(call.arguments as Map);
         final address = map['address'] as String?;
         if (address != null) {
-          _discoveredController.add(BluetoothChannelDevice(
-            name: map['name'] as String? ?? 'Unknown',
-            address: address,
-          ));
+          _discoveredController.add(
+            BluetoothChannelDevice(
+              name: map['name'] as String? ?? 'Unknown',
+              address: address,
+            ),
+          );
         }
       case 'onDiscoveryComplete':
         _discoveryCompleteController.add(null);
@@ -141,8 +145,9 @@ class BluetoothChannel {
   /// Returns true on platforms and Android versions that need none.
   Future<bool> ensureEnablePermission() async {
     try {
-      final result =
-          await _channel.invokeMethod<bool>('ensureEnablePermission');
+      final result = await _channel.invokeMethod<bool>(
+        'ensureEnablePermission',
+      );
       return result ?? false;
     } on MissingPluginException {
       return true;
@@ -220,9 +225,7 @@ class BluetoothChannel {
   /// Send data to connected device
   Future<bool> send(Uint8List data) async {
     try {
-      final result = await _channel.invokeMethod<bool>('send', {
-        'data': data,
-      });
+      final result = await _channel.invokeMethod<bool>('send', {'data': data});
       return result ?? false;
     } on PlatformException catch (e) {
       debugPrint('Send failed: $e');
@@ -232,9 +235,9 @@ class BluetoothChannel {
 
   /// Get stream of incoming data
   Stream<Uint8List> get dataStream {
-    _dataStream ??= _dataChannel
-        .receiveBroadcastStream()
-        .map((data) => Uint8List.fromList(List<int>.from(data as List)));
+    _dataStream ??= _dataChannel.receiveBroadcastStream().map(
+      (data) => Uint8List.fromList(List<int>.from(data as List)),
+    );
     return _dataStream!;
   }
 
@@ -246,21 +249,14 @@ class BluetoothChannel {
 }
 
 /// Connection state for platform channel Bluetooth
-enum BluetoothChannelState {
-  disconnected,
-  connecting,
-  connected,
-}
+enum BluetoothChannelState { disconnected, connecting, connected }
 
 /// Device info from platform channel
 class BluetoothChannelDevice {
   final String name;
   final String address;
 
-  BluetoothChannelDevice({
-    required this.name,
-    required this.address,
-  });
+  BluetoothChannelDevice({required this.name, required this.address});
 
   @override
   String toString() => 'BluetoothChannelDevice($name, $address)';

@@ -37,45 +37,51 @@ class _RecordingCaveRepository implements CaveRepository {
 /// The number of lines [canvas] paints, one by one or in one go
 int _linesPainted(RenderObject canvas) {
   var lines = 0;
-  expect(canvas, paints..everything((method, arguments) {
-    if (method == #drawLine) lines++;
-    if (method == #drawRawPoints && arguments[0] == PointMode.lines) {
-      lines += (arguments[1] as Float32List).length ~/ 4;
-    }
-    return true;
-  }));
+  expect(
+    canvas,
+    paints..everything((method, arguments) {
+      if (method == #drawLine) lines++;
+      if (method == #drawRawPoints && arguments[0] == PointMode.lines) {
+        lines += (arguments[1] as Float32List).length ~/ 4;
+      }
+      return true;
+    }),
+  );
   return lines;
 }
 
 /// The number of station dots [canvas] paints, one by one or in one go
 int _dotsPainted(RenderObject canvas) {
   var dots = 0;
-  expect(canvas, paints..everything((method, arguments) {
-    if (method == #drawCircle) dots++;
-    if (method == #drawRawPoints && arguments[0] == PointMode.points) {
-      dots += (arguments[1] as Float32List).length ~/ 2;
-    }
-    return true;
-  }));
+  expect(
+    canvas,
+    paints..everything((method, arguments) {
+      if (method == #drawCircle) dots++;
+      if (method == #drawRawPoints && arguments[0] == PointMode.points) {
+        dots += (arguments[1] as Float32List).length ~/ 2;
+      }
+      return true;
+    }),
+  );
   return dots;
 }
 
 /// A cave holding the given sections
 Cave _cave(List<Section> sections) => Cave(
-      id: 'cave',
-      name: 'Cave',
-      sections: sections,
-      createdAt: DateTime(2026),
-      modifiedAt: DateTime(2026),
-    );
+  id: 'cave',
+  name: 'Cave',
+  sections: sections,
+  createdAt: DateTime(2026),
+  modifiedAt: DateTime(2026),
+);
 
 Section _section(String id, Survey survey) => Section(
-      id: id,
-      name: id,
-      survey: survey,
-      createdAt: DateTime(2026),
-      modifiedAt: DateTime(2026),
-    );
+  id: id,
+  name: id,
+  survey: survey,
+  createdAt: DateTime(2026),
+  modifiedAt: DateTime(2026),
+);
 
 /// Shows the sketch view with [section] of [cave] selected
 Future<void> _pumpSketchView(
@@ -91,11 +97,13 @@ Future<void> _pumpSketchView(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-            create: (_) => SelectionState()..selectSection(cave, section)),
+          create: (_) => SelectionState()..selectSection(cave, section),
+        ),
         ChangeNotifierProvider.value(value: settings ?? SettingsController()),
         ChangeNotifierProvider.value(value: navigation ?? ViewNavigation()),
         Provider<CaveRepository>.value(
-            value: repository ?? _RecordingCaveRepository()),
+          value: repository ?? _RecordingCaveRepository(),
+        ),
         Provider.value(value: SettingsRepository()),
         // A typical phone: 160 dp per inch
         Provider.value(value: const ScreenDensity(6.3)),
@@ -111,7 +119,8 @@ Future<void> _pumpSketchView(
 
 /// The sketch's canvas, which fills the space between the bars
 final _canvas = find.byWidgetPredicate(
-    (widget) => widget is CustomPaint && widget.size == Size.infinite);
+  (widget) => widget is CustomPaint && widget.size == Size.infinite,
+);
 
 const _singleShot = Survey(
   stretches: [MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0)],
@@ -120,22 +129,27 @@ const _singleShot = Survey(
 
 void main() {
   testWidgets(
-      'a section without a reference point is placed via the rest of the cave',
-      (tester) async {
-    final entrance = _section('entrance', _singleShot);
-    final continuation = _section(
-      'continuation',
-      const Survey(
-        stretches: [MeasuredDistance(Point(1, 1), Point(1, 2), 4, 180, 0)],
-        referencePoints: [],
-      ),
-    );
+    'a section without a reference point is placed via the rest of the cave',
+    (tester) async {
+      final entrance = _section('entrance', _singleShot);
+      final continuation = _section(
+        'continuation',
+        const Survey(
+          stretches: [MeasuredDistance(Point(1, 1), Point(1, 2), 4, 180, 0)],
+          referencePoints: [],
+        ),
+      );
 
-    await _pumpSketchView(tester, _cave([entrance, continuation]), continuation);
+      await _pumpSketchView(
+        tester,
+        _cave([entrance, continuation]),
+        continuation,
+      );
 
-    expect(find.text('No survey data yet'), findsNothing);
-    expect(find.byType(CustomPaint), findsWidgets);
-  });
+      expect(find.text('No survey data yet'), findsNothing);
+      expect(find.byType(CustomPaint), findsWidgets);
+    },
+  );
 
   testWidgets('zooming in is not limited', (tester) async {
     final section = _section('section', _singleShot);
@@ -145,10 +159,9 @@ void main() {
     // limit of 200 px/m
     final center = tester.getCenter(_canvas);
     for (var i = 0; i < 80; i++) {
-      await tester.sendEventToBinding(PointerScrollEvent(
-        position: center,
-        scrollDelta: const Offset(0, -10),
-      ));
+      await tester.sendEventToBinding(
+        PointerScrollEvent(position: center, scrollDelta: const Offset(0, -10)),
+      );
     }
     await tester.pump();
 
@@ -171,8 +184,9 @@ void main() {
     expect(find.text('Scale: 1:630'), findsOneWidget);
   });
 
-  testWidgets('zooming with a button while panning keeps the zoom',
-      (tester) async {
+  testWidgets('zooming with a button while panning keeps the zoom', (
+    tester,
+  ) async {
     final section = _section('section', _singleShot);
     await _pumpSketchView(tester, _cave([section]), section);
 
@@ -189,22 +203,32 @@ void main() {
     expect(find.text('Scale: 1:158'), findsOneWidget);
   });
 
-  testWidgets('zooming with a button while drawing ends the stroke there',
-      (tester) async {
+  testWidgets('zooming with a button while drawing ends the stroke there', (
+    tester,
+  ) async {
     final section = _section('section', _singleShot);
     final repository = _RecordingCaveRepository();
-    await _pumpSketchView(tester, _cave([section]), section,
-        repository: repository);
-    await tester.tap(find.byWidgetPredicate((widget) =>
-        widget is Container &&
-        widget.decoration is BoxDecoration &&
-        (widget.decoration as BoxDecoration).color ==
-            SketchColors.all.first));
+    await _pumpSketchView(
+      tester,
+      _cave([section]),
+      section,
+      repository: repository,
+    );
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration as BoxDecoration).color ==
+                SketchColors.all.first,
+      ),
+    );
     await tester.pump();
 
     // 60 px right of the centre, 3 m at 20 px/m
-    final stroke = await tester
-        .startGesture(tester.getCenter(_canvas) + const Offset(60, 0));
+    final stroke = await tester.startGesture(
+      tester.getCenter(_canvas) + const Offset(60, 0),
+    );
     await stroke.moveBy(const Offset(20, 0));
     await tester.pump();
     await tester.tap(find.byTooltip('Zoom in'));
@@ -240,12 +264,17 @@ void main() {
     expect(find.textContaining('Scale: '), findsOneWidget);
   });
 
-  testWidgets('a shot is flipped from the station menu in the side view',
-      (tester) async {
+  testWidgets('a shot is flipped from the station menu in the side view', (
+    tester,
+  ) async {
     final section = _section('section', _singleShot);
     final repository = _RecordingCaveRepository();
-    await _pumpSketchView(tester, _cave([section]), section,
-        repository: repository);
+    await _pumpSketchView(
+      tester,
+      _cave([section]),
+      section,
+      repository: repository,
+    );
     await tester.tap(find.byIcon(Icons.terrain));
     await tester.pump();
 
@@ -259,8 +288,9 @@ void main() {
     expect(repository.saved.last.survey.stretches.single.flipped, isTrue);
   });
 
-  testWidgets('a cross section is placed by the tap after choosing it',
-      (tester) async {
+  testWidgets('a cross section is placed by the tap after choosing it', (
+    tester,
+  ) async {
     // Far from the origin, as at grid coordinates; the sketch is relative
     // to its first station
     final section = _section(
@@ -271,18 +301,28 @@ void main() {
       ),
     );
     final repository = _RecordingCaveRepository();
-    await _pumpSketchView(tester, _cave([section]), section,
-        repository: repository);
+    await _pumpSketchView(
+      tester,
+      _cave([section]),
+      section,
+      repository: repository,
+    );
 
     // Stations at 0 m and 5 m east, centred at the default 20 px per metre
     final center = tester.getCenter(_canvas);
     await tester.longPressAt(center + const Offset(50, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(
-        PopupMenuItem<VoidCallback>, 'Vertical Cross Section'));
+    await tester.tap(
+      find.widgetWithText(
+        PopupMenuItem<VoidCallback>,
+        'Vertical Cross Section',
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Tap where to draw the cross section of 1.1'),
-        findsOneWidget);
+    expect(
+      find.text('Tap where to draw the cross section of 1.1'),
+      findsOneWidget,
+    );
 
     await tester.tapAt(center + const Offset(0, 100));
     await tester.pump(kDoubleTapTimeout);
@@ -301,8 +341,9 @@ void main() {
     expect(repository.saved.last.outlineSketch.crossSections, isEmpty);
   });
 
-  testWidgets('a cross section shows only the section\'s own measurements',
-      (tester) async {
+  testWidgets('a cross section shows only the section\'s own measurements', (
+    tester,
+  ) async {
     // 1.1 ends the entrance section and starts the continuation; both
     // measured a splay there
     final entrance = _section(
@@ -315,35 +356,41 @@ void main() {
         referencePoints: [ReferencePoint(Point(1, 0), 0, 0, 0)],
       ),
     );
-    final continuation = _section(
-      'continuation',
-      const Survey(
-        stretches: [
-          MeasuredDistance(Point(1, 1), Point(1, 2), 4, 90, 0),
-          MeasuredDistance(Point(1, 1), null, 1, 180, 0),
-        ],
-        referencePoints: [],
-      ),
-    ).copyWith(
-      outlineSketch: const Sketch(crossSections: [
-        CrossSection(
-          station: Point(1, 1),
-          position: Offset(5, 10),
-          kind: CrossSectionKind.vertical,
-        ),
-      ]),
-    );
+    final continuation =
+        _section(
+          'continuation',
+          const Survey(
+            stretches: [
+              MeasuredDistance(Point(1, 1), Point(1, 2), 4, 90, 0),
+              MeasuredDistance(Point(1, 1), null, 1, 180, 0),
+            ],
+            referencePoints: [],
+          ),
+        ).copyWith(
+          outlineSketch: const Sketch(
+            crossSections: [
+              CrossSection(
+                station: Point(1, 1),
+                position: Offset(5, 10),
+                kind: CrossSectionKind.vertical,
+              ),
+            ],
+          ),
+        );
     await _pumpSketchView(
-        tester, _cave([entrance, continuation]), continuation,
-        settings: SettingsController(const Settings(showGrid: false)));
+      tester,
+      _cave([entrance, continuation]),
+      continuation,
+      settings: SettingsController(const Settings(showGrid: false)),
+    );
 
     // The shot, the splay at 1.1 and one line in the cross section
-    expect(_linesPainted(tester.renderObject(_canvas)),
-        3);
+    expect(_linesPainted(tester.renderObject(_canvas)), 3);
   });
 
-  testWidgets('only the side view offers horizontal cross sections',
-      (tester) async {
+  testWidgets('only the side view offers horizontal cross sections', (
+    tester,
+  ) async {
     final section = _section('section', _singleShot);
     await _pumpSketchView(tester, _cave([section]), section);
     final center = tester.getCenter(_canvas);
@@ -361,12 +408,17 @@ void main() {
     expect(find.text('Horizontal Cross Section'), findsOneWidget);
   });
 
-  testWidgets('the station menu shows the station in other views',
-      (tester) async {
+  testWidgets('the station menu shows the station in other views', (
+    tester,
+  ) async {
     final section = _section('section', _singleShot);
     final navigation = ViewNavigation();
-    await _pumpSketchView(tester, _cave([section]), section,
-        navigation: navigation);
+    await _pumpSketchView(
+      tester,
+      _cave([section]),
+      section,
+      navigation: navigation,
+    );
     final center = tester.getCenter(_canvas);
 
     Future<void> choose(String item) async {
@@ -377,33 +429,41 @@ void main() {
     }
 
     await choose('View in Map');
-    expect(navigation.take({NavigationTarget.map})?.station,
-        const Point(1, 1));
+    expect(navigation.take({NavigationTarget.map})?.station, const Point(1, 1));
     await choose('View in Data');
-    expect(navigation.take({NavigationTarget.data})?.station,
-        const Point(1, 1));
+    expect(
+      navigation.take({NavigationTarget.data})?.station,
+      const Point(1, 1),
+    );
     // The outline offers the side view, which this view handles itself
     expect(find.text('View in Outline'), findsNothing);
     await choose('View in Side View');
     expect(navigation.pendingTarget, isNull);
     expect(
-        tester.widget<ToggleButtons>(find.byType(ToggleButtons)).isSelected,
-        [false, true]);
+      tester.widget<ToggleButtons>(find.byType(ToggleButtons)).isSelected,
+      [false, true],
+    );
   });
 
-  testWidgets('a station shown from another view is centred and selected',
-      (tester) async {
+  testWidgets('a station shown from another view is centred and selected', (
+    tester,
+  ) async {
     final section = _section('section', _singleShot);
     final navigation = ViewNavigation();
-    await _pumpSketchView(tester, _cave([section]), section,
-        navigation: navigation);
+    await _pumpSketchView(
+      tester,
+      _cave([section]),
+      section,
+      navigation: navigation,
+    );
 
     navigation.show(const Point(1, 1), NavigationTarget.sideView);
     await tester.pump();
 
     expect(
-        tester.widget<ToggleButtons>(find.byType(ToggleButtons)).isSelected,
-        [false, true]);
+      tester.widget<ToggleButtons>(find.byType(ToggleButtons)).isSelected,
+      [false, true],
+    );
     expect(find.text('Station 1.1: E 5.0m, N 0.0m, Alt 0.0m'), findsOneWidget);
     // Now in the centre, where tapping keeps it selected
     await tester.tapAt(tester.getCenter(_canvas));
@@ -411,8 +471,9 @@ void main() {
     expect(find.text('Station 1.1: E 5.0m, N 0.0m, Alt 0.0m'), findsOneWidget);
   });
 
-  testWidgets('Show All adds the rest of the cave to the outline',
-      (tester) async {
+  testWidgets('Show All adds the rest of the cave to the outline', (
+    tester,
+  ) async {
     final entrance = _section('entrance', _singleShot);
     final continuation = _section(
       'continuation',
@@ -423,8 +484,11 @@ void main() {
     );
     // Without the grid, the only lines are survey shots
     await _pumpSketchView(
-        tester, _cave([entrance, continuation]), continuation,
-        settings: SettingsController(const Settings(showGrid: false)));
+      tester,
+      _cave([entrance, continuation]),
+      continuation,
+      settings: SettingsController(const Settings(showGrid: false)),
+    );
     final canvas = _canvas;
 
     expect(_linesPainted(tester.renderObject(canvas)), 1);
@@ -432,28 +496,34 @@ void main() {
     await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
     await tester.pumpAndSettle();
     await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<VoidCallback>, 'Show All'));
+      find.widgetWithText(CheckedPopupMenuItem<VoidCallback>, 'Show All'),
+    );
     await tester.pumpAndSettle();
 
     expect(_linesPainted(tester.renderObject(canvas)), 2);
   });
 
   group('Show All draws stations shared with the section only once', () {
-    Future<void> expectStations(WidgetTester tester, Survey entrance,
-        Survey continuation, int count) async {
+    Future<void> expectStations(
+      WidgetTester tester,
+      Survey entrance,
+      Survey continuation,
+      int count,
+    ) async {
       final continuationSection = _section('continuation', continuation);
       await _pumpSketchView(
-          tester,
-          _cave([_section('entrance', entrance), continuationSection]),
-          continuationSection);
+        tester,
+        _cave([_section('entrance', entrance), continuationSection]),
+        continuationSection,
+      );
       await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
       await tester.pumpAndSettle();
       await tester.tap(
-          find.widgetWithText(CheckedPopupMenuItem<VoidCallback>, 'Show All'));
+        find.widgetWithText(CheckedPopupMenuItem<VoidCallback>, 'Show All'),
+      );
       await tester.pumpAndSettle();
 
-      expect(_dotsPainted(tester.renderObject(_canvas)),
-          count);
+      expect(_dotsPainted(tester.renderObject(_canvas)), count);
     }
 
     testWidgets('with the new series started in the section', (tester) async {
@@ -495,13 +565,19 @@ void main() {
   testWidgets('the grid is toggled from the menu', (tester) async {
     final section = _section('section', _singleShot);
     final settings = SettingsController();
-    await _pumpSketchView(tester, _cave([section]), section, settings: settings);
+    await _pumpSketchView(
+      tester,
+      _cave([section]),
+      section,
+      settings: settings,
+    );
     expect(settings.showGrid, isTrue);
 
     await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
     await tester.pumpAndSettle();
     await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<VoidCallback>, 'Show Grid'));
+      find.widgetWithText(CheckedPopupMenuItem<VoidCallback>, 'Show Grid'),
+    );
     await tester.pumpAndSettle();
 
     expect(settings.showGrid, isFalse);

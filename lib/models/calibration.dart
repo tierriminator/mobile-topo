@@ -104,17 +104,17 @@ class CalibrationMeasurement {
 
   /// Convert to JSON for persistence.
   Map<String, dynamic> toJson() => {
-        'gx': gx,
-        'gy': gy,
-        'gz': gz,
-        'mx': mx,
-        'my': my,
-        'mz': mz,
-        'index': index,
-        'enabled': enabled,
-        if (group != null) 'group': group,
-        if (direction != null) 'direction': direction,
-      };
+    'gx': gx,
+    'gy': gy,
+    'gz': gz,
+    'mx': mx,
+    'my': my,
+    'mz': mz,
+    'index': index,
+    'enabled': enabled,
+    if (group != null) 'group': group,
+    if (direction != null) 'direction': direction,
+  };
 
   /// Create from JSON.
   factory CalibrationMeasurement.fromJson(Map<String, dynamic> json) {
@@ -224,11 +224,11 @@ class CalibrationCoefficients {
 
   /// Create default (identity) coefficients.
   factory CalibrationCoefficients.identity() => CalibrationCoefficients(
-        aG: Matrix3.identity(),
-        bG: Vector3.zero(),
-        aM: Matrix3.identity(),
-        bM: Vector3.zero(),
-      );
+    aG: Matrix3.identity(),
+    bG: Vector3.zero(),
+    aM: Matrix3.identity(),
+    bM: Vector3.zero(),
+  );
 
   /// Scaling factors for coefficient serialization.
   static const double _fv = 24000.0; // For bias vectors (B)
@@ -361,9 +361,29 @@ class CalibrationCoefficients {
     final aM22 = data.getInt16(46, Endian.little) / _fm;
 
     return CalibrationCoefficients(
-      aG: matrix3FromRowMajor([aG00, aG01, aG02, aG10, aG11, aG12, aG20, aG21, aG22]),
+      aG: matrix3FromRowMajor([
+        aG00,
+        aG01,
+        aG02,
+        aG10,
+        aG11,
+        aG12,
+        aG20,
+        aG21,
+        aG22,
+      ]),
       bG: Vector3(bGx, bGy, bGz),
-      aM: matrix3FromRowMajor([aM00, aM01, aM02, aM10, aM11, aM12, aM20, aM21, aM22]),
+      aM: matrix3FromRowMajor([
+        aM00,
+        aM01,
+        aM02,
+        aM10,
+        aM11,
+        aM12,
+        aM20,
+        aM21,
+        aM22,
+      ]),
       bM: Vector3(bMx, bMy, bMz),
     );
   }
@@ -380,8 +400,7 @@ class CalibrationCoefficients {
   (double azimuth, double inclination, double roll) computeAngles(
     Vector3 g,
     Vector3 m,
-  ) =>
-      anglesFromVectors(g, m);
+  ) => anglesFromVectors(g, m);
 
   /// Azimuth, inclination and roll in degrees for a pair of calibrated
   /// vectors, per equation 3 of Heeb's calibration paper
@@ -405,7 +424,8 @@ class CalibrationCoefficients {
     final inclination =
         -math.atan2(g.x, math.sqrt(g.y * g.y + g.z * g.z)) * 180 / math.pi;
 
-    var azimuth = math.atan2(
+    var azimuth =
+        math.atan2(
           (g.y * m.z - g.z * m.y) * gLen,
           m.x * gLen * gLen - g.x * g.dot(m),
         ) *
@@ -523,23 +543,23 @@ class CalibrationPositions {
   /// Based on typical DistoX calibration procedure.
   static const List<(double, double)> relativeDirections = [
     // First 4: horizontal directions relative to first shot
-    (0.0, 0.0),    // 0: Forward, horizontal
-    (90.0, 0.0),   // 1: Right, horizontal
-    (180.0, 0.0),  // 2: Back, horizontal
-    (270.0, 0.0),  // 3: Left, horizontal
+    (0.0, 0.0), // 0: Forward, horizontal
+    (90.0, 0.0), // 1: Right, horizontal
+    (180.0, 0.0), // 2: Back, horizontal
+    (270.0, 0.0), // 3: Left, horizontal
     // Next 4: upper cube vertices, between adjacent horizontal directions
-    (45.0, vertexInclination),  // 4: Forward-Right, upper corner
+    (45.0, vertexInclination), // 4: Forward-Right, upper corner
     (135.0, vertexInclination), // 5: Right-Back, upper corner
     (225.0, vertexInclination), // 6: Back-Left, upper corner
     (315.0, vertexInclination), // 7: Left-Forward, upper corner
     // Next 4: lower cube vertices
-    (45.0, -vertexInclination),  // 8: Forward-Right, lower corner
+    (45.0, -vertexInclination), // 8: Forward-Right, lower corner
     (135.0, -vertexInclination), // 9: Right-Back, lower corner
     (225.0, -vertexInclination), // 10: Back-Left, lower corner
     (315.0, -vertexInclination), // 11: Left-Forward, lower corner
     // Last 2: vertical, where the bearing has no meaning
-    (0.0, 90.0),   // 12: Up
-    (0.0, -90.0),  // 13: Down
+    (0.0, 90.0), // 12: Up
+    (0.0, -90.0), // 13: Down
   ];
 
   /// Number of leading directions in [relativeDirections] whose four shots
@@ -571,12 +591,14 @@ class CalibrationPositions {
     for (int d = 0; d < 14; d++) {
       final (bearingOffset, inclination) = relativeDirections[d];
       for (int r = 0; r < 4; r++) {
-        positions.add(CalibrationPosition(
-          direction: d,
-          rollIndex: r,
-          bearing: bearingOffset, // This is a relative offset, not absolute
-          inclination: inclination,
-        ));
+        positions.add(
+          CalibrationPosition(
+            direction: d,
+            rollIndex: r,
+            bearing: bearingOffset, // This is a relative offset, not absolute
+            inclination: inclination,
+          ),
+        );
       }
     }
     return positions;

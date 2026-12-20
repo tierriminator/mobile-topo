@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'controllers/selection_state.dart';
 import 'controllers/settings_controller.dart';
 import 'controllers/view_navigation.dart';
@@ -55,7 +56,8 @@ void main() async {
   measurementService.connectDistoX(distoXService);
 
   // Wire up calibration callbacks
-  distoXService.onCalibrationAccel = calibrationService.onCalibrationAccelPacket;
+  distoXService.onCalibrationAccel =
+      calibrationService.onCalibrationAccelPacket;
   distoXService.onCalibrationMag = calibrationService.onCalibrationMagPacket;
   distoXService.onMemoryReply = calibrationService.onMemoryReply;
 
@@ -85,7 +87,8 @@ void main() async {
         Provider<CaveRepository>(create: (_) => LocalCaveRepository()),
         Provider<SettingsRepository>(create: (_) => settingsRepository),
         Provider<LocationService>(
-            create: (_) => const GeolocatorLocationService()),
+          create: (_) => const GeolocatorLocationService(),
+        ),
         Provider<ScreenDensity>.value(value: screenDensity),
       ],
       child: const MyApp(),
@@ -102,7 +105,8 @@ class MyApp extends StatelessWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color.fromARGB(255, 131, 96, 19)),
+          seedColor: const Color.fromARGB(255, 131, 96, 19),
+        ),
         useMaterial3: true,
       ),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -217,7 +221,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   void _runPendingTripCheck() {
-    final cave = _selectionState.selectedCave;    if (!_tripCheckPending || cave == null) return;
+    final cave = _selectionState.selectedCave;
+    if (!_tripCheckPending || cave == null) return;
     _tripCheckPending = false;
     if (_needsTripCheck(cave)) _checkTrip(cave);
   }
@@ -269,18 +274,12 @@ class _MainScreenState extends State<MainScreen> {
         child: Column(
           children: [
             Expanded(
-              child: IndexedStack(
-                index: _selectedIndex,
-                children: _views,
-              ),
+              child: IndexedStack(index: _selectedIndex, children: _views),
             ),
             // Shown on every tab while the trip looks wrong, so that is
             // noticed before measuring
             if (cave != null && _needsTripCheck(cave))
-              TripBar(
-                cave: cave,
-                onTap: () => _onTripBarTapped(cave),
-              ),
+              TripBar(cave: cave, onTap: () => _onTripBarTapped(cave)),
           ],
         ),
       ),

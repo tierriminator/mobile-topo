@@ -42,11 +42,13 @@ class Stroke {
       if ((point - eraserPos).distance < threshold) {
         // Point is within eraser range - end current segment
         if (currentSegmentPoints.length >= 2) {
-          segments.add(Stroke(
-            points: List.from(currentSegmentPoints),
-            color: color,
-            strokeWidth: strokeWidth,
-          ));
+          segments.add(
+            Stroke(
+              points: List.from(currentSegmentPoints),
+              color: color,
+              strokeWidth: strokeWidth,
+            ),
+          );
         }
         currentSegmentPoints = [];
       } else {
@@ -57,11 +59,13 @@ class Stroke {
 
     // Add final segment if it has enough points
     if (currentSegmentPoints.length >= 2) {
-      segments.add(Stroke(
-        points: List.from(currentSegmentPoints),
-        color: color,
-        strokeWidth: strokeWidth,
-      ));
+      segments.add(
+        Stroke(
+          points: List.from(currentSegmentPoints),
+          color: color,
+          strokeWidth: strokeWidth,
+        ),
+      );
     }
 
     return segments;
@@ -110,17 +114,17 @@ class Sketch {
 
   /// A copy with every position moved by [offset]
   Sketch moved(Offset offset) => Sketch(
-        strokes: [
-          for (final s in strokes)
-            Stroke(
-              points: [for (final p in s.points) p + offset],
-              color: s.color,
-              strokeWidth: s.strokeWidth,
-            ),
-        ],
-        crossSections: [for (final c in crossSections) c.moved(offset)],
-        anchor: anchor,
-      );
+    strokes: [
+      for (final s in strokes)
+        Stroke(
+          points: [for (final p in s.points) p + offset],
+          color: s.color,
+          strokeWidth: s.strokeWidth,
+        ),
+    ],
+    crossSections: [for (final c in crossSections) c.moved(offset)],
+    anchor: anchor,
+  );
 
   /// This sketch, with positions in the world coordinates of a view, made
   /// relative to its [anchorIn] station there. Unchanged if there is none.
@@ -261,7 +265,7 @@ class SketchColors {
 
 /// Drawing mode for the sketch view
 enum SketchMode {
-  move,    // Pan/zoom only, no drawing
-  draw,    // Drawing with selected color
-  erase,   // Erase parts of strokes by swiping
+  move, // Pan/zoom only, no drawing
+  draw, // Drawing with selected color
+  erase, // Erase parts of strokes by swiping
 }

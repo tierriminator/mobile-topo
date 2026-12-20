@@ -18,8 +18,9 @@ void main() {
     permitted = true;
     poweredOn = false;
     messenger.setMockStreamHandler(
-        const EventChannel('mobile_topo/bluetooth/state'),
-        MockStreamHandler.inline(onListen: (_, _) {}));
+      const EventChannel('mobile_topo/bluetooth/state'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);
       switch (call.method) {
@@ -41,8 +42,7 @@ void main() {
   });
 
   group('AndroidBluetoothAdapter', () {
-    test('asks for the permission before asking to enable Bluetooth',
-        () async {
+    test('asks for the permission before asking to enable Bluetooth', () async {
       final enabled = await AndroidBluetoothAdapter().requestEnable();
 
       expect(enabled, isTrue);
@@ -60,8 +60,9 @@ void main() {
 
     test('does not connect while Bluetooth is disabled', () async {
       await expectLater(
-          AndroidBluetoothAdapter().connect('00:11:22:33:44:55'),
-          throwsException);
+        AndroidBluetoothAdapter().connect('00:11:22:33:44:55'),
+        throwsException,
+      );
       expect(calls, isNot(contains('connect')));
     });
 

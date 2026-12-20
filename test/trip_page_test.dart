@@ -11,7 +11,11 @@ import 'package:mobile_topo/models/trip.dart';
 import 'package:mobile_topo/views/trip_page.dart';
 
 void main() {
-  final trip = Trip(id: 't', date: DateTime(2026, 10, 8), createdAt: DateTime(2026));
+  final trip = Trip(
+    id: 't',
+    date: DateTime(2026, 10, 8),
+    createdAt: DateTime(2026),
+  );
 
   // Two survey shots and a cross section on the trip, one shot on another
   final cave = Cave(
@@ -23,13 +27,17 @@ void main() {
         name: 'Section',
         survey: const Survey(
           stretches: [
-            MeasuredDistance(Point(1, 0), Point(1, 1), 5, 0, 0,
-                tripId: 't'),
+            MeasuredDistance(Point(1, 0), Point(1, 1), 5, 0, 0, tripId: 't'),
             MeasuredDistance(Point(1, 1), null, 2, 90, 0, tripId: 't'),
-            MeasuredDistance(Point(1, 1), Point(1, 2), 7.5, 0, 0,
-                tripId: 't'),
-            MeasuredDistance(Point(1, 2), Point(1, 3), 9, 0, 0,
-                tripId: 'other'),
+            MeasuredDistance(Point(1, 1), Point(1, 2), 7.5, 0, 0, tripId: 't'),
+            MeasuredDistance(
+              Point(1, 2),
+              Point(1, 3),
+              9,
+              0,
+              0,
+              tripId: 'other',
+            ),
           ],
           referencePoints: [],
         ),
@@ -44,26 +52,33 @@ void main() {
 
   /// Opens the page for [tripToEdit], or else [trip], with [settings] and
   /// returns the pending result of editTrip
-  Future<Future<Trip?>> open(WidgetTester tester,
-      {Future<bool> Function()? onDelete,
-      Trip? tripToEdit,
-      Settings settings = const Settings()}) async {
+  Future<Future<Trip?>> open(
+    WidgetTester tester, {
+    Future<bool> Function()? onDelete,
+    Trip? tripToEdit,
+    Settings settings = const Settings(),
+  }) async {
     late Future<Trip?> result;
-    await tester.pumpWidget(ChangeNotifierProvider(
-      create: (_) => SettingsController(settings),
-      child: MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => result = editTrip(
-                context, cave, tripToEdit ?? trip,
-                onDelete: onDelete),
-            child: const Text('open'),
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => SettingsController(settings),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => result = editTrip(
+                context,
+                cave,
+                tripToEdit ?? trip,
+                onDelete: onDelete,
+              ),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     return result;
@@ -72,7 +87,9 @@ void main() {
   /// Opens the page for [trip] and returns the result of editTrip once the
   /// page is left through the back button after [edit]
   Future<Trip?> editAndLeave(
-      WidgetTester tester, Future<void> Function() edit) async {
+    WidgetTester tester,
+    Future<void> Function() edit,
+  ) async {
     final result = await open(tester);
     await edit();
     await tester.tap(find.byType(BackButton));
@@ -83,9 +100,13 @@ void main() {
   testWidgets('leaving the page returns the edited trip', (tester) async {
     final edited = await editAndLeave(tester, () async {
       await tester.enterText(
-          find.widgetWithText(TextField, 'Declination correction'), '-2.5');
+        find.widgetWithText(TextField, 'Declination correction'),
+        '-2.5',
+      );
       await tester.enterText(
-          find.widgetWithText(TextField, 'Comment'), 'Anna, Ben');
+        find.widgetWithText(TextField, 'Comment'),
+        'Anna, Ben',
+      );
     });
 
     expect(edited?.id, 't');
@@ -98,15 +119,15 @@ void main() {
     expect(await editAndLeave(tester, () async {}), isNull);
   });
 
-  testWidgets('the page shows the length surveyed on the trip',
-      (tester) async {
+  testWidgets('the page shows the length surveyed on the trip', (tester) async {
     await open(tester);
     // Only the trip's survey shots count, not its cross section
     expect(find.text('12.5 m'), findsOneWidget);
   });
 
-  testWidgets('the surveyed length is shown in the length unit',
-      (tester) async {
+  testWidgets('the surveyed length is shown in the length unit', (
+    tester,
+  ) async {
     await open(tester, settings: const Settings(lengthUnit: LengthUnit.feet));
     expect(find.text('41.0 ft'), findsOneWidget);
   });
@@ -138,16 +159,23 @@ void main() {
       expect((await result)?.activatedAt, isNotNull);
     });
 
-    testWidgets('a trip of another day is made active after confirming',
-        (tester) async {
+    testWidgets('a trip of another day is made active after confirming', (
+      tester,
+    ) async {
       final result = await open(tester, tripToEdit: inactive(DateTime(2000)));
       await tester.tap(find.text('Make active'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Sat, Jan 1, 2000, not today'),
-          findsOneWidget);
+      expect(
+        find.textContaining('Sat, Jan 1, 2000, not today'),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.descendant(
-          of: find.byType(AlertDialog), matching: find.text('Make active')));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Make active'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Active trip'), findsOneWidget);
 
@@ -156,8 +184,9 @@ void main() {
       expect((await result)?.activatedAt, isNotNull);
     });
 
-    testWidgets('cancelling the confirmation leaves the trip inactive',
-        (tester) async {
+    testWidgets('cancelling the confirmation leaves the trip inactive', (
+      tester,
+    ) async {
       final result = await open(tester, tripToEdit: inactive(DateTime(2000)));
       await tester.tap(find.text('Make active'));
       await tester.pumpAndSettle();
@@ -171,11 +200,17 @@ void main() {
     });
   });
 
-  testWidgets('the date shows the year if it is not the current one',
-      (tester) async {
-    await open(tester,
-        tripToEdit:
-            Trip(id: 't', date: DateTime(2000), createdAt: DateTime(2000)));
+  testWidgets('the date shows the year if it is not the current one', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      tripToEdit: Trip(
+        id: 't',
+        date: DateTime(2000),
+        createdAt: DateTime(2000),
+      ),
+    );
     expect(find.text('Sat, Jan 1, 2000'), findsOneWidget);
   });
 
@@ -183,14 +218,18 @@ void main() {
     /// The label of [labelled] as the app shows it
     Future<String> label(WidgetTester tester, Trip labelled) async {
       late String result;
-      await tester.pumpWidget(MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(builder: (context) {
-          result = tripLabel(context, labelled);
-          return const SizedBox();
-        }),
-      ));
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              result = tripLabel(context, labelled);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
       return result;
     }
 
@@ -198,7 +237,10 @@ void main() {
 
     testWidgets('leaves out the current year', (tester) async {
       final labelled = Trip(
-          id: 't', date: DateTime(year, 3, 4), createdAt: DateTime(year));
+        id: 't',
+        date: DateTime(year, 3, 4),
+        createdAt: DateTime(year),
+      );
       final text = await label(tester, labelled);
       expect(text, contains('Mar 4'));
       expect(text, isNot(contains('$year')));
@@ -206,16 +248,20 @@ void main() {
 
     testWidgets('shows other years', (tester) async {
       final labelled = Trip(
-          id: 't', date: DateTime(2000, 3, 4), createdAt: DateTime(2000));
+        id: 't',
+        date: DateTime(2000, 3, 4),
+        createdAt: DateTime(2000),
+      );
       expect(await label(tester, labelled), 'Sat, Mar 4, 2000');
     });
 
     testWidgets('adds the first line of the comment', (tester) async {
       final labelled = Trip(
-          id: 't',
-          date: DateTime(2000, 3, 4),
-          comment: 'Upper series\nwith Anna',
-          createdAt: DateTime(2000));
+        id: 't',
+        date: DateTime(2000, 3, 4),
+        comment: 'Upper series\nwith Anna',
+        createdAt: DateTime(2000),
+      );
       expect(await label(tester, labelled), 'Sat, Mar 4, 2000 – Upper series');
     });
   });
@@ -230,12 +276,12 @@ void main() {
       expect(find.text('g'), findsOneWidget);
     });
 
-    testWidgets('an entered declination is stored in degrees',
-        (tester) async {
-      final result =
-          await open(tester, tripToEdit: tripInGrad, settings: grad);
+    testWidgets('an entered declination is stored in degrees', (tester) async {
+      final result = await open(tester, tripToEdit: tripInGrad, settings: grad);
       await tester.enterText(
-          find.widgetWithText(TextField, 'Declination correction'), '2');
+        find.widgetWithText(TextField, 'Declination correction'),
+        '2',
+      );
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
 
@@ -244,8 +290,11 @@ void main() {
 
     testWidgets('an unchanged declination is kept as it is', (tester) async {
       // 0.95° shows rounded to 1.056g; leaving it must not store 1.056g
-      final result = await open(tester,
-          tripToEdit: trip.copyWith(declination: 0.95), settings: grad);
+      final result = await open(
+        tester,
+        tripToEdit: trip.copyWith(declination: 0.95),
+        settings: grad,
+      );
       expect(find.text('1.056'), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -257,18 +306,22 @@ void main() {
   group('automatic declination', () {
     final autoTrip = trip.copyWith(autoDeclination: true);
 
-    testWidgets('shows the computed declination instead of the field',
-        (tester) async {
+    testWidgets('shows the computed declination instead of the field', (
+      tester,
+    ) async {
       await open(tester, tripToEdit: autoTrip);
       // The cave has no position, so it is computed at the Hölloch: 3.7°
       // against true north, 2.7° against Swiss grid north
       expect(find.text('2.7°'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'Declination correction'),
-          findsNothing);
+      expect(
+        find.widgetWithText(TextField, 'Declination correction'),
+        findsNothing,
+      );
     });
 
-    testWidgets('switching it off starts from the computed declination',
-        (tester) async {
+    testWidgets('switching it off starts from the computed declination', (
+      tester,
+    ) async {
       final result = await open(tester, tripToEdit: autoTrip);
       await tester.tap(find.text('Automatic declination'));
       await tester.pumpAndSettle();
@@ -281,10 +334,11 @@ void main() {
       expect(edited?.declination, 2.7);
     });
 
-    testWidgets('switching it on keeps the manual declination',
-        (tester) async {
-      final result =
-          await open(tester, tripToEdit: trip.copyWith(declination: 1.5));
+    testWidgets('switching it on keeps the manual declination', (tester) async {
+      final result = await open(
+        tester,
+        tripToEdit: trip.copyWith(declination: 1.5),
+      );
       await tester.tap(find.text('Automatic declination'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(BackButton));
@@ -304,9 +358,14 @@ void main() {
   testWidgets('deleting closes the page and discards edits', (tester) async {
     final result = await open(tester, onDelete: () async => true);
     await tester.enterText(
-        find.widgetWithText(TextField, 'Comment'), 'Anna, Ben');
-    await tester.scrollUntilVisible(find.text('Delete'), 100,
-        scrollable: find.byType(Scrollable).first);
+      find.widgetWithText(TextField, 'Comment'),
+      'Anna, Ben',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Delete'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
@@ -314,11 +373,13 @@ void main() {
     expect(await result, isNull);
   });
 
-  testWidgets('the page stays open if the trip is not deleted',
-      (tester) async {
+  testWidgets('the page stays open if the trip is not deleted', (tester) async {
     await open(tester, onDelete: () async => false);
-    await tester.scrollUntilVisible(find.text('Delete'), 100,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Delete'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 

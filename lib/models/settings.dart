@@ -97,40 +97,41 @@ class Settings {
   }
 
   Map<String, dynamic> toJson() => {
-        'smartModeEnabled': smartModeEnabled,
-        'shotDirection': shotDirection.name,
-        'lengthUnit': lengthUnit.name,
-        'angleUnit': angleUnit.name,
-        'defaultCoordinateSystem': defaultCoordinateSystem.toJson(),
-        'showGrid': showGrid,
-        'autoConnect': autoConnect,
-        'lastConnectedDeviceAddress': lastConnectedDeviceAddress,
-        'lastConnectedDeviceName': lastConnectedDeviceName,
-        'lastSelectedCaveId': lastSelectedCaveId,
-        'lastSelectedSectionId': lastSelectedSectionId,
-      };
+    'smartModeEnabled': smartModeEnabled,
+    'shotDirection': shotDirection.name,
+    'lengthUnit': lengthUnit.name,
+    'angleUnit': angleUnit.name,
+    'defaultCoordinateSystem': defaultCoordinateSystem.toJson(),
+    'showGrid': showGrid,
+    'autoConnect': autoConnect,
+    'lastConnectedDeviceAddress': lastConnectedDeviceAddress,
+    'lastConnectedDeviceName': lastConnectedDeviceName,
+    'lastSelectedCaveId': lastSelectedCaveId,
+    'lastSelectedSectionId': lastSelectedSectionId,
+  };
 
   factory Settings.fromJson(Map<String, dynamic> json) => Settings(
-        smartModeEnabled: json['smartModeEnabled'] as bool? ?? true,
-        shotDirection: ShotDirection.values.firstWhere(
-          (e) => e.name == json['shotDirection'],
-          orElse: () => ShotDirection.forward,
-        ),
-        lengthUnit: LengthUnit.values.firstWhere(
-          (e) => e.name == json['lengthUnit'],
-          orElse: () => LengthUnit.meters,
-        ),
-        angleUnit: AngleUnit.values.firstWhere(
-          (e) => e.name == json['angleUnit'],
-          orElse: () => AngleUnit.degrees,
-        ),
-        defaultCoordinateSystem: CoordinateSystem.fromJson(
-            json['defaultCoordinateSystem'] as String?),
-        showGrid: json['showGrid'] as bool? ?? true,
-        autoConnect: json['autoConnect'] as bool? ?? true,
-        lastConnectedDeviceAddress: json['lastConnectedDeviceAddress'] as String?,
-        lastConnectedDeviceName: json['lastConnectedDeviceName'] as String?,
-        lastSelectedCaveId: json['lastSelectedCaveId'] as String?,
-        lastSelectedSectionId: json['lastSelectedSectionId'] as String?,
-      );
+    smartModeEnabled: json['smartModeEnabled'] as bool? ?? true,
+    shotDirection: ShotDirection.values.firstWhere(
+      (e) => e.name == json['shotDirection'],
+      orElse: () => ShotDirection.forward,
+    ),
+    lengthUnit: LengthUnit.values.firstWhere(
+      (e) => e.name == json['lengthUnit'],
+      orElse: () => LengthUnit.meters,
+    ),
+    angleUnit: AngleUnit.values.firstWhere(
+      (e) => e.name == json['angleUnit'],
+      orElse: () => AngleUnit.degrees,
+    ),
+    defaultCoordinateSystem: CoordinateSystem.fromJson(
+      json['defaultCoordinateSystem'] as String?,
+    ),
+    showGrid: json['showGrid'] as bool? ?? true,
+    autoConnect: json['autoConnect'] as bool? ?? true,
+    lastConnectedDeviceAddress: json['lastConnectedDeviceAddress'] as String?,
+    lastConnectedDeviceName: json['lastConnectedDeviceName'] as String?,
+    lastSelectedCaveId: json['lastSelectedCaveId'] as String?,
+    lastSelectedSectionId: json['lastSelectedSectionId'] as String?,
+  );
 }

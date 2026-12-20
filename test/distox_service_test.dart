@@ -37,8 +37,9 @@ void main() {
     await service.connect(device);
 
     // Measurement packet taken from a real device log
-    adapter.data
-        .add(Uint8List.fromList([0x01, 0x3b, 0x06, 0xc1, 0xd5, 0xb5, 0x3a, 0x2c]));
+    adapter.data.add(
+      Uint8List.fromList([0x01, 0x3b, 0x06, 0xc1, 0xd5, 0xb5, 0x3a, 0x2c]),
+    );
     await Future<void>.delayed(Duration.zero);
 
     expect(adapter.sent, hasLength(1));

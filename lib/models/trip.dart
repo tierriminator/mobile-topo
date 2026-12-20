@@ -41,9 +41,11 @@ class Trip {
 
   /// Whether the trip took place on a day before the day of [now]. A trip
   /// usually covers a single day, so such a trip is likely outdated.
-  bool isFromDayBefore(DateTime now) =>
-      DateTime(date.year, date.month, date.day)
-          .isBefore(DateTime(now.year, now.month, now.day));
+  bool isFromDayBefore(DateTime now) => DateTime(
+    date.year,
+    date.month,
+    date.day,
+  ).isBefore(DateTime(now.year, now.month, now.day));
 
   Trip copyWith({
     DateTime? date,
@@ -64,26 +66,25 @@ class Trip {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'date': date.toIso8601String(),
-        'declination': declination,
-        if (autoDeclination) 'autoDeclination': true,
-        'comment': comment,
-        'createdAt': createdAt.toIso8601String(),
-        if (activatedAt != null)
-          'activatedAt': activatedAt!.toIso8601String(),
-      };
+    'id': id,
+    'date': date.toIso8601String(),
+    'declination': declination,
+    if (autoDeclination) 'autoDeclination': true,
+    'comment': comment,
+    'createdAt': createdAt.toIso8601String(),
+    if (activatedAt != null) 'activatedAt': activatedAt!.toIso8601String(),
+  };
 
   factory Trip.fromJson(Map<String, dynamic> json) => Trip(
-        id: json['id'] as String,
-        date: DateTime.parse(json['date'] as String),
-        declination: json['declination'] as num? ?? 0,
-        autoDeclination: json['autoDeclination'] == true,
-        comment: json['comment'] as String? ?? '',
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        activatedAt: switch (json['activatedAt']) {
-          final String s => DateTime.parse(s),
-          _ => null,
-        },
-      );
+    id: json['id'] as String,
+    date: DateTime.parse(json['date'] as String),
+    declination: json['declination'] as num? ?? 0,
+    autoDeclination: json['autoDeclination'] == true,
+    comment: json['comment'] as String? ?? '',
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    activatedAt: switch (json['activatedAt']) {
+      final String s => DateTime.parse(s),
+      _ => null,
+    },
+  );
 }

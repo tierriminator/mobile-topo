@@ -7,12 +7,7 @@ import 'bluetooth_adapter.dart';
 import 'distox_protocol.dart';
 
 /// Connection state for DistoX device
-enum DistoXConnectionState {
-  disconnected,
-  connecting,
-  connected,
-  reconnecting,
-}
+enum DistoXConnectionState { disconnected, connecting, connected, reconnecting }
 
 /// Represents a discovered DistoX device
 class DistoXDevice {
@@ -107,8 +102,7 @@ class DistoXService extends ChangeNotifier {
   ///
   /// Returns true if connection was attempted (device found), false otherwise.
   /// The actual connection success is indicated by [onConnectionSuccess].
-  Future<bool> tryAutoConnect(
-      String? deviceAddress, String? deviceName) async {
+  Future<bool> tryAutoConnect(String? deviceAddress, String? deviceName) async {
     if (deviceAddress == null) {
       debugPrint('AutoConnect: no stored device address');
       return false;
@@ -138,7 +132,8 @@ class DistoXService extends ChangeNotifier {
     if (targetDevice == null) {
       // Device not found in bonded list, create one with stored info
       debugPrint(
-          'AutoConnect: device $deviceAddress not in bonded list, trying anyway');
+        'AutoConnect: device $deviceAddress not in bonded list, trying anyway',
+      );
       targetDevice = DistoXDevice(
         name: deviceName ?? 'DistoX',
         address: deviceAddress,
@@ -147,7 +142,8 @@ class DistoXService extends ChangeNotifier {
     }
 
     debugPrint(
-        'AutoConnect: attempting connection to ${targetDevice.name} (${targetDevice.address})');
+      'AutoConnect: attempting connection to ${targetDevice.name} (${targetDevice.address})',
+    );
     setAutoReconnect(true); // Enable auto-reconnect for this session
     connect(targetDevice);
     return true;
@@ -261,7 +257,8 @@ class DistoXService extends ChangeNotifier {
 
   void _onDataReceived(Uint8List data) {
     debugPrint(
-        'DistoX: received ${data.length} bytes: ${data.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}');
+      'DistoX: received ${data.length} bytes: ${data.map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')}',
+    );
 
     // Add to buffer
     _buffer.addAll(data);
@@ -274,16 +271,19 @@ class DistoXService extends ChangeNotifier {
 
       final type = _protocol.getPacketType(packet);
       debugPrint(
-          'DistoX: packet type = $type (0x${type?.toRadixString(16) ?? "null"})');
+        'DistoX: packet type = $type (0x${type?.toRadixString(16) ?? "null"})',
+      );
       if (type == DistoXPacketType.measurement) {
         // Always send ACK for measurement packets, even duplicates
         // DistoX will retry if it doesn't receive ACK
         final seqBit = (packet[0] >> 7) & 0x01;
-        _send(_protocol.buildAcknowledge(seqBit)).then((_) {
-          debugPrint('Sent ACK for seq bit $seqBit');
-        }).catchError((e) {
-          debugPrint('Failed to send ack: $e');
-        });
+        _send(_protocol.buildAcknowledge(seqBit))
+            .then((_) {
+              debugPrint('Sent ACK for seq bit $seqBit');
+            })
+            .catchError((e) {
+              debugPrint('Failed to send ack: $e');
+            });
 
         try {
           final measurement = _protocol.parseMeasurementPacket(packet);
@@ -299,7 +299,9 @@ class DistoXService extends ChangeNotifier {
         }
       } else if (type == DistoXPacketType.calibrationAccel) {
         final seqBit = (packet[0] >> 7) & 0x01;
-        debugPrint('DistoX: received calibration accel packet (seq bit $seqBit)');
+        debugPrint(
+          'DistoX: received calibration accel packet (seq bit $seqBit)',
+        );
         _send(_protocol.buildAcknowledge(seqBit)).catchError((e) {
           debugPrint('Failed to send ack for calibration accel: $e');
         });
@@ -334,7 +336,8 @@ class DistoXService extends ChangeNotifier {
         // Unknown packet type - still acknowledge to avoid blocking
         final seqBit = (packet[0] >> 7) & 0x01;
         debugPrint(
-            'DistoX: Unknown packet type $type, ACKing anyway (seq bit $seqBit)');
+          'DistoX: Unknown packet type $type, ACKing anyway (seq bit $seqBit)',
+        );
         _send(_protocol.buildAcknowledge(seqBit)).catchError((e) {
           debugPrint('Failed to send ack for unknown type: $e');
         });

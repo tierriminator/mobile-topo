@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../l10n/app_localizations.dart';
 
 /// An option of [showChoiceSheet]
@@ -22,8 +23,10 @@ Future<T?> showChoiceSheet<T>(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(title,
-                style: Theme.of(sheetContext).textTheme.titleMedium),
+            child: Text(
+              title,
+              style: Theme.of(sheetContext).textTheme.titleMedium,
+            ),
           ),
           for (final choice in choices)
             ListTile(
@@ -58,24 +61,28 @@ typedef SurveyExport = Future<void> Function(String name, ExportFormat format);
 /// choice
 Future<ExportFormat?> chooseExportFormat(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
-  return showChoiceSheet(context, title: l10n.exportFormat, choices: [
-    (
-      value: ExportFormat.therionSurvey,
-      icon: Icons.description,
-      label: l10n.exportTherionSurvey,
-      help: l10n.exportTherionSurveyHelp,
-    ),
-    (
-      value: ExportFormat.therionText,
-      icon: Icons.draw,
-      label: l10n.exportTherionText,
-      help: l10n.exportTherionTextHelp,
-    ),
-    (
-      value: ExportFormat.pocketTopo,
-      icon: Icons.insert_drive_file,
-      label: l10n.exportPocketTopo,
-      help: l10n.exportPocketTopoHelp,
-    ),
-  ]);
+  return showChoiceSheet(
+    context,
+    title: l10n.exportFormat,
+    choices: [
+      (
+        value: ExportFormat.therionSurvey,
+        icon: Icons.description,
+        label: l10n.exportTherionSurvey,
+        help: l10n.exportTherionSurveyHelp,
+      ),
+      (
+        value: ExportFormat.therionText,
+        icon: Icons.draw,
+        label: l10n.exportTherionText,
+        help: l10n.exportTherionTextHelp,
+      ),
+      (
+        value: ExportFormat.pocketTopo,
+        icon: Icons.insert_drive_file,
+        label: l10n.exportPocketTopo,
+        help: l10n.exportPocketTopoHelp,
+      ),
+    ],
+  );
 }

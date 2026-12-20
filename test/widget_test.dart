@@ -96,7 +96,9 @@ void main() {
     );
   }
 
-  testWidgets('App renders with bottom navigation', (WidgetTester tester) async {
+  testWidgets('App renders with bottom navigation', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(createTestApp());
 
     // Verify the app bar shows the default view title
@@ -128,8 +130,9 @@ void main() {
     expect(find.text('Select a section in Explorer'), findsOneWidget);
   });
 
-  testWidgets('showing a station in another view switches to its tab',
-      (WidgetTester tester) async {
+  testWidgets('showing a station in another view switches to its tab', (
+    WidgetTester tester,
+  ) async {
     final navigation = ViewNavigation();
     await tester.pumpWidget(createTestApp(navigation: navigation));
     expect(find.byIcon(Icons.table_chart), findsOneWidget);

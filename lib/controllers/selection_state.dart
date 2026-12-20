@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/cave.dart';
 import '../models/sketch_stations.dart';
 
@@ -30,7 +31,9 @@ class SelectionState extends ChangeNotifier {
   /// the section, so changes made from different views all keep each other.
   /// The sketches follow survey changes to their anchor stations.
   Section? changeSection(
-      String sectionId, Section Function(Section section) change) {
+    String sectionId,
+    Section Function(Section section) change,
+  ) {
     final section = _selectedSection;
     if (section == null || section.id != sectionId) return null;
     final cave = _selectedCave;
@@ -76,7 +79,7 @@ class SelectionState extends ChangeNotifier {
   void updateCoordinateSystem(Cave cave) {
     final selected = _selectedCave;
     if (selected?.id != cave.id) return;
-    _selectedCave =
-        selected!.copyWith(coordinateSystem: cave.coordinateSystem);
+    _selectedCave = selected!.copyWith(coordinateSystem: cave.coordinateSystem);
     notifyListeners();
-  }}
+  }
+}

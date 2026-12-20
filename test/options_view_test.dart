@@ -16,40 +16,50 @@ void main() {
   group('Settings', () {
     test('new caves are in the Swiss grid by default', () {
       expect(const Settings().defaultCoordinateSystem, CoordinateSystem.swiss);
-      expect(Settings.fromJson(const {}).defaultCoordinateSystem,
-          CoordinateSystem.swiss);
+      expect(
+        Settings.fromJson(const {}).defaultCoordinateSystem,
+        CoordinateSystem.swiss,
+      );
     });
 
     test('the default coordinate system survives a JSON round trip', () {
-      const settings =
-          Settings(defaultCoordinateSystem: Utm(33, south: true));
-      expect(Settings.fromJson(settings.toJson()).defaultCoordinateSystem,
-          const Utm(33, south: true));
+      const settings = Settings(defaultCoordinateSystem: Utm(33, south: true));
+      expect(
+        Settings.fromJson(settings.toJson()).defaultCoordinateSystem,
+        const Utm(33, south: true),
+      );
     });
   });
 
   group('default coordinate system', () {
     Future<(SettingsController, MockSettingsRepository)> pump(
-        WidgetTester tester) async {
+      WidgetTester tester,
+    ) async {
       final controller = SettingsController();
       final repository = MockSettingsRepository();
-      await tester.pumpWidget(MultiProvider(
-        providers: [
-          ChangeNotifierProvider.value(value: controller),
-          ChangeNotifierProvider(
-              create: (_) => DistoXService(controller, MockBluetoothAdapter())),
-          Provider<SettingsRepository>.value(value: repository),
-        ],
-        child: const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: OptionsView()),
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: controller),
+            ChangeNotifierProvider(
+              create: (_) => DistoXService(controller, MockBluetoothAdapter()),
+            ),
+            Provider<SettingsRepository>.value(value: repository),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: OptionsView()),
+          ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
       final tile = find.text('Default Coordinate System');
-      await tester.scrollUntilVisible(tile, 100,
-          scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+        tile,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       return (controller, repository);
     }
 
@@ -64,8 +74,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final dialog = find.byType(AlertDialog);
-      await tester.tap(find.descendant(
-          of: dialog, matching: find.text('Swiss grid (LV95/LV03)')));
+      await tester.tap(
+        find.descendant(
+          of: dialog,
+          matching: find.text('Swiss grid (LV95/LV03)'),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('UTM').last);
       await tester.pumpAndSettle();
@@ -75,8 +89,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(controller.defaultCoordinateSystem, const Utm(32, south: true));
-      expect((await repository.load()).defaultCoordinateSystem,
-          const Utm(32, south: true));
+      expect(
+        (await repository.load()).defaultCoordinateSystem,
+        const Utm(32, south: true),
+      );
       expect(find.text('UTM 32S'), findsOneWidget);
     });
 

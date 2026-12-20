@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../controllers/view_navigation.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/settings.dart';
@@ -124,10 +125,12 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
     final position = _scrollController.position;
     final height = position.maxScrollExtent + position.viewportDimension;
     _scrollController.jumpTo(
-        (height * index / widget.data.length - position.viewportDimension / 2)
-            .clamp(0, position.maxScrollExtent));
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _scrollToTarget(index, jump: false));
+      (height * index / widget.data.length - position.viewportDimension / 2)
+          .clamp(0, position.maxScrollExtent),
+    );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToTarget(index, jump: false),
+    );
   }
 
   @override
@@ -206,11 +209,19 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
   /// Build context menu items for the given row. [station] is the station in
   /// the pressed cell, if any; station actions are only offered for it.
   List<PopupMenuEntry<String>> buildContextMenuItems(
-      AppLocalizations l10n, int index, T item, Point? station);
+    AppLocalizations l10n,
+    int index,
+    T item,
+    Point? station,
+  );
 
   /// Handle context menu selection.
   void handleContextMenuSelection(
-      String? value, int index, T item, Point? station);
+    String? value,
+    int index,
+    T item,
+    Point? station,
+  );
 
   /// Buttons for bulk actions on the checked [rows] besides deleting them
   List<Widget> buildBulkActions(AppLocalizations l10n, Set<int> rows) =>
@@ -236,9 +247,7 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
         // Sticky header
         Table(
           columnWidths: columnWidths,
-          border: const TableBorder(
-            verticalInside: BorderSide(),
-          ),
+          border: const TableBorder(verticalInside: BorderSide()),
           children: [
             TableRow(
               children: [
@@ -266,8 +275,12 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
               if (widget.data.isNotEmpty)
                 SliverPrototypeExtentList(
                   prototypeItem: _buildRowTable(
-                      context, l10n, columnWidths, 0,
-                      prototype: true),
+                    context,
+                    l10n,
+                    columnWidths,
+                    0,
+                    prototype: true,
+                  ),
                   delegate: SliverChildBuilderDelegate(
                     (context, i) =>
                         _buildRowTable(context, l10n, columnWidths, i),
@@ -292,24 +305,22 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
     final checked = _checkedRows.isEmpty
         ? false
         : _checkedRows.length == editableRows
-            ? true
-            : null;
+        ? true
+        : null;
     return _RowCheckbox(
       value: checked,
       onChanged: editableRows == 0
           ? null
           : () => setState(() {
-                if (checked == true) {
-                  _checkedRows.clear();
-                } else {
-                  _checkedRows.addAll([
-                    for (var i = widget.readOnlyRows;
-                        i < widget.data.length;
-                        i++)
-                      i,
-                  ]);
-                }
-              }),
+              if (checked == true) {
+                _checkedRows.clear();
+              } else {
+                _checkedRows.addAll([
+                  for (var i = widget.readOnlyRows; i < widget.data.length; i++)
+                    i,
+                ]);
+              }
+            }),
     );
   }
 
@@ -347,9 +358,7 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
       child: Container(
         decoration: BoxDecoration(
           border: Border(
-            top: widget.data.isEmpty
-                ? BorderSide.none
-                : const BorderSide(),
+            top: widget.data.isEmpty ? BorderSide.none : const BorderSide(),
           ),
         ),
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -371,9 +380,13 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
   /// to measure the row height, has no cell being edited, which would take
   /// the focus, and leaves out the key marking the row [selectRow] scrolls
   /// to, which must only be in the tree once.
-  Widget _buildRowTable(BuildContext context, AppLocalizations l10n,
-      Map<int, TableColumnWidth> columnWidths, int index,
-      {bool prototype = false}) {
+  Widget _buildRowTable(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<int, TableColumnWidth> columnWidths,
+    int index, {
+    bool prototype = false,
+  }) {
     _buildingPrototype = prototype;
     try {
       return Table(
@@ -383,8 +396,13 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
           verticalInside: const BorderSide(),
         ),
         children: [
-          _buildRow(context, l10n, index, widget.data[index],
-              prototype: prototype),
+          _buildRow(
+            context,
+            l10n,
+            index,
+            widget.data[index],
+            prototype: prototype,
+          ),
         ],
       );
     } finally {
@@ -403,8 +421,9 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
     final isRowSelected = widget.editMode
         ? _checkedRows.contains(index)
         : index == _selectedIndex && _selectedCol == null;
-    final decoration =
-        isRowSelected ? BoxDecoration(color: _selectionColor(context)) : null;
+    final decoration = isRowSelected
+        ? BoxDecoration(color: _selectionColor(context))
+        : null;
 
     final cells = [
       ...buildDataCells(index, item),
@@ -427,10 +446,16 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
                   ),
           ),
         for (var col = 0; col < cells.length; col++)
-          _wrapCell(context, l10n, index, col, item, cells[col],
-              isCommentColumn: !widget.editMode && col == cells.length - 1,
-              isScrollTarget:
-                  !prototype && index == _scrollTargetRow && col == 0),
+          _wrapCell(
+            context,
+            l10n,
+            index,
+            col,
+            item,
+            cells[col],
+            isCommentColumn: !widget.editMode && col == cells.length - 1,
+            isScrollTarget: !prototype && index == _scrollTargetRow && col == 0,
+          ),
       ],
     );
   }
@@ -493,7 +518,8 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
     // showing a station selects just that cell, any other cell the row.
     final station = stationAt(item, col);
     final selectionCol = station != null ? col : null;
-    final isCellSelected = row == _selectedIndex &&
+    final isCellSelected =
+        row == _selectedIndex &&
         selectionCol != null &&
         _selectedCol == selectionCol;
     if (isCellSelected) {
@@ -528,7 +554,8 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
         },
         onLongPressStart: (details) {
           // Show context menu (selection already made in onTapDown)
-          final canOpenComment = commentOf(item) != null ||
+          final canOpenComment =
+              commentOf(item) != null ||
               (!isReadOnly(row) && widget.onCommentChanged != null);
           // The pressed station cell's station, or else the row's
           final shownStation = station ?? rowStation(item);
@@ -536,23 +563,26 @@ abstract class EditableDataTableState<T, W extends EditableDataTable<T>>
           final rowItems = [
             if (canOpenComment)
               PopupMenuItem(
-                  value: _commentMenuValue, child: Text('${l10n.comment}…')),
+                value: _commentMenuValue,
+                child: Text('${l10n.comment}…'),
+              ),
             ...buildContextMenuItems(l10n, row, item, station),
           ];
           final items = <PopupMenuEntry<String>>[
             ...rowItems,
             if (widget.onShowStation != null) ...[
               if (rowItems.isNotEmpty) const PopupMenuDivider(),
+              PopupMenuItem(value: 'viewMap', child: Text(l10n.navigateToMap)),
               PopupMenuItem(
-                  value: 'viewMap', child: Text(l10n.navigateToMap)),
+                value: 'viewOutline',
+                enabled: inSketch,
+                child: Text(l10n.navigateToOutline),
+              ),
               PopupMenuItem(
-                  value: 'viewOutline',
-                  enabled: inSketch,
-                  child: Text(l10n.navigateToOutline)),
-              PopupMenuItem(
-                  value: 'viewSideView',
-                  enabled: inSketch,
-                  child: Text(l10n.navigateToSideView)),
+                value: 'viewSideView',
+                enabled: inSketch,
+                child: Text(l10n.navigateToSideView),
+              ),
             ],
           ];
           // A read-only row without a comment or trip has nothing to offer
@@ -727,17 +757,21 @@ class StretchesTableState
 
   @override
   Point? stationAt(MeasuredDistance item, int col) => switch (col) {
-        0 => item.from,
-        1 => item.to,
-        _ => null,
-      };
+    0 => item.from,
+    1 => item.to,
+    _ => null,
+  };
 
   @override
   Point rowStation(MeasuredDistance item) => item.station;
 
   @override
-  List<PopupMenuEntry<String>> buildContextMenuItems(AppLocalizations l10n,
-      int index, MeasuredDistance item, Point? station) {
+  List<PopupMenuEntry<String>> buildContextMenuItems(
+    AppLocalizations l10n,
+    int index,
+    MeasuredDistance item,
+    Point? station,
+  ) {
     return [
       if (station != null)
         PopupMenuItem(value: 'startHere', child: Text(l10n.startHere)),
@@ -761,7 +795,11 @@ class StretchesTableState
 
   @override
   void handleContextMenuSelection(
-      String? value, int index, MeasuredDistance item, Point? station) {
+    String? value,
+    int index,
+    MeasuredDistance item,
+    Point? station,
+  ) {
     switch (value) {
       case 'startHere':
         widget.onStartHere?.call(station!);
@@ -786,13 +824,13 @@ class StretchesTableState
 
   @override
   List<Widget> buildBulkActions(AppLocalizations l10n, Set<int> rows) => [
-        if (widget.onChangeTrip != null)
-          TextButton.icon(
-            icon: const Icon(Icons.event),
-            label: Text(l10n.setTrip),
-            onPressed: () => widget.onChangeTrip!(rows),
-          ),
-      ];
+    if (widget.onChangeTrip != null)
+      TextButton.icon(
+        icon: const Icon(Icons.event),
+        label: Text(l10n.setTrip),
+        onPressed: () => widget.onChangeTrip!(rows),
+      ),
+  ];
 }
 
 // =============================================================================
@@ -858,9 +896,11 @@ class ReferencePointsTableState
     return [
       _HeaderCell(text: l10n.columnId),
       _HeaderCell(
-          text: widget.degrees ? l10n.columnLongitude : l10n.columnEast),
+        text: widget.degrees ? l10n.columnLongitude : l10n.columnEast,
+      ),
       _HeaderCell(
-          text: widget.degrees ? l10n.columnLatitude : l10n.columnNorth),
+        text: widget.degrees ? l10n.columnLatitude : l10n.columnNorth,
+      ),
       _HeaderCell(text: l10n.columnAltitude),
     ];
   }
@@ -919,14 +959,20 @@ class ReferencePointsTableState
 
   @override
   List<PopupMenuEntry<String>> buildContextMenuItems(
-      AppLocalizations l10n, int index, ReferencePoint item, Point? station) {
+    AppLocalizations l10n,
+    int index,
+    ReferencePoint item,
+    Point? station,
+  ) {
     return [
       if (station != null)
         PopupMenuItem(value: 'startHere', child: Text(l10n.startHere)),
       if (!isReadOnly(index)) ...[
         if (widget.onMeasurePosition != null)
           PopupMenuItem(
-              value: 'measurePosition', child: Text(l10n.measurePosition)),
+            value: 'measurePosition',
+            child: Text(l10n.measurePosition),
+          ),
         PopupMenuItem(value: 'insertAbove', child: Text(l10n.insertAbove)),
         PopupMenuItem(value: 'insertBelow', child: Text(l10n.insertBelow)),
         PopupMenuItem(value: 'delete', child: Text(l10n.explorerDelete)),
@@ -936,7 +982,11 @@ class ReferencePointsTableState
 
   @override
   void handleContextMenuSelection(
-      String? value, int index, ReferencePoint item, Point? station) {
+    String? value,
+    int index,
+    ReferencePoint item,
+    Point? station,
+  ) {
     switch (value) {
       case 'startHere':
         widget.onStartHere?.call(station!);
@@ -967,9 +1017,8 @@ class _HeaderCell extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -1042,8 +1091,9 @@ class _CommentDialog extends StatefulWidget {
 }
 
 class _CommentDialogState extends State<_CommentDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.comment);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.comment,
+  );
 
   @override
   void dispose() {

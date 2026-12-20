@@ -11,13 +11,13 @@ class SurveyKey {
   final List<Object?> _parts;
 
   SurveyKey(Cave? cave, Section? section)
-      : _parts = [
-          section?.id,
-          section?.survey,
-          cave?.coordinateSystem,
-          cave?.trips,
-          for (final s in cave?.allSections ?? const <Section>[]) s.survey,
-        ];
+    : _parts = [
+        section?.id,
+        section?.survey,
+        cave?.coordinateSystem,
+        cave?.trips,
+        for (final s in cave?.allSections ?? const <Section>[]) s.survey,
+      ];
 
   @override
   bool operator ==(Object other) {

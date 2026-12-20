@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../controllers/settings_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../models/cave.dart';
@@ -106,7 +107,9 @@ class _SectionPageState extends State<SectionPage> {
     _settings = context.read<SettingsController>().settings;
     _nameController = TextEditingController(text: widget.section.name);
     _nameController.selection = TextSelection(
-        baseOffset: 0, extentOffset: widget.section.name.length);
+      baseOffset: 0,
+      extentOffset: widget.section.name.length,
+    );
   }
 
   @override
@@ -237,11 +240,12 @@ class _SectionPageState extends State<SectionPage> {
             if (widget.onSelect != null || widget.isSelected) ...[
               FilledButton.tonalIcon(
                 onPressed: widget.isSelected ? null : _select,
-                icon: Icon(
-                    widget.isSelected ? Icons.check : Icons.open_in_new),
-                label: Text(widget.isSelected
-                    ? l10n.sectionIsSelected
-                    : l10n.sectionSelect),
+                icon: Icon(widget.isSelected ? Icons.check : Icons.open_in_new),
+                label: Text(
+                  widget.isSelected
+                      ? l10n.sectionIsSelected
+                      : l10n.sectionSelect,
+                ),
               ),
               const Divider(height: 24),
             ],
@@ -263,14 +267,26 @@ class _SectionPageState extends State<SectionPage> {
               ],
             ),
             const Divider(height: 32),
-            _figure(Icons.straighten, l10n.sectionLength,
-                _length(survey.totalLength)),
-            _figure(Icons.height, l10n.sectionHeight,
-                _length(survey.heightDifference)),
-            _figure(Icons.place, l10n.sectionStations,
-                '${survey.distinctStations.length}'),
-            _figure(Icons.event, l10n.sectionTrips,
-                '${widget.cave.tripsUsedBy(widget.section).length}'),
+            _figure(
+              Icons.straighten,
+              l10n.sectionLength,
+              _length(survey.totalLength),
+            ),
+            _figure(
+              Icons.height,
+              l10n.sectionHeight,
+              _length(survey.heightDifference),
+            ),
+            _figure(
+              Icons.place,
+              l10n.sectionStations,
+              '${survey.distinctStations.length}',
+            ),
+            _figure(
+              Icons.event,
+              l10n.sectionTrips,
+              '${widget.cave.tripsUsedBy(widget.section).length}',
+            ),
             if (widget.onExport != null || widget.onDelete != null)
               const Divider(height: 24),
             if (widget.onExport != null)

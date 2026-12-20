@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 /// A raw measurement from the DistoX device
@@ -95,8 +96,12 @@ class SmartModeDetector {
   /// If this forms a triple with the previous 2 measurements, onTripleDetected
   /// is also called so the UI can replace the 3 splays with 1 survey shot.
   DetectedShot addMeasurement(RawMeasurement measurement) {
-    debugPrint('SmartModeDetector.addMeasurement: dist=${measurement.distance.toStringAsFixed(3)}, azi=${measurement.azimuth.toStringAsFixed(1)}, inc=${measurement.inclination.toStringAsFixed(1)}');
-    debugPrint('SmartModeDetector: buffer size before add: ${_recentMeasurements.length}');
+    debugPrint(
+      'SmartModeDetector.addMeasurement: dist=${measurement.distance.toStringAsFixed(3)}, azi=${measurement.azimuth.toStringAsFixed(1)}, inc=${measurement.inclination.toStringAsFixed(1)}',
+    );
+    debugPrint(
+      'SmartModeDetector: buffer size before add: ${_recentMeasurements.length}',
+    );
 
     // Always emit the measurement immediately as a splay
     final splay = DetectedShot(
@@ -106,7 +111,9 @@ class SmartModeDetector {
       inclination: measurement.inclination,
       rawMeasurements: [measurement],
     );
-    debugPrint('SmartModeDetector: calling onShotDetected (${onShotDetected != null})');
+    debugPrint(
+      'SmartModeDetector: calling onShotDetected (${onShotDetected != null})',
+    );
     onShotDetected?.call(splay);
 
     // Add to recent measurements (keep only last 3)
@@ -114,15 +121,23 @@ class SmartModeDetector {
     if (_recentMeasurements.length > 3) {
       _recentMeasurements.removeAt(0);
     }
-    debugPrint('SmartModeDetector: buffer size after add: ${_recentMeasurements.length}');
+    debugPrint(
+      'SmartModeDetector: buffer size after add: ${_recentMeasurements.length}',
+    );
 
     // Check if last 3 form a triple
     if (_recentMeasurements.length == 3) {
       debugPrint('SmartModeDetector: checking for triple...');
-      if (_isTriple(_recentMeasurements[0], _recentMeasurements[1], _recentMeasurements[2])) {
+      if (_isTriple(
+        _recentMeasurements[0],
+        _recentMeasurements[1],
+        _recentMeasurements[2],
+      )) {
         // Triple detected - notify so UI can replace last 3 splays
         final surveyShot = _createSurveyShot(_recentMeasurements.toList());
-        debugPrint('SmartModeDetector: calling onTripleDetected (${onTripleDetected != null})');
+        debugPrint(
+          'SmartModeDetector: calling onTripleDetected (${onTripleDetected != null})',
+        );
         onTripleDetected?.call(surveyShot);
         // Clear buffer so we don't detect overlapping triples
         _recentMeasurements.clear();
@@ -149,15 +164,23 @@ class SmartModeDetector {
   /// Check if three measurements form a "triple" (nearly identical)
   bool _isTriple(RawMeasurement a, RawMeasurement b, RawMeasurement c) {
     debugPrint('SmartModeDetector._isTriple: checking 3 measurements');
-    debugPrint('  a: dist=${a.distance.toStringAsFixed(3)}, azi=${a.azimuth.toStringAsFixed(1)}, inc=${a.inclination.toStringAsFixed(1)}');
-    debugPrint('  b: dist=${b.distance.toStringAsFixed(3)}, azi=${b.azimuth.toStringAsFixed(1)}, inc=${b.inclination.toStringAsFixed(1)}');
-    debugPrint('  c: dist=${c.distance.toStringAsFixed(3)}, azi=${c.azimuth.toStringAsFixed(1)}, inc=${c.inclination.toStringAsFixed(1)}');
+    debugPrint(
+      '  a: dist=${a.distance.toStringAsFixed(3)}, azi=${a.azimuth.toStringAsFixed(1)}, inc=${a.inclination.toStringAsFixed(1)}',
+    );
+    debugPrint(
+      '  b: dist=${b.distance.toStringAsFixed(3)}, azi=${b.azimuth.toStringAsFixed(1)}, inc=${b.inclination.toStringAsFixed(1)}',
+    );
+    debugPrint(
+      '  c: dist=${c.distance.toStringAsFixed(3)}, azi=${c.azimuth.toStringAsFixed(1)}, inc=${c.inclination.toStringAsFixed(1)}',
+    );
 
     // Check all pairwise distance differences
     final distAB = (a.distance - b.distance).abs();
     final distBC = (b.distance - c.distance).abs();
     final distAC = (a.distance - c.distance).abs();
-    debugPrint('  distance diffs: AB=${distAB.toStringAsFixed(3)}, BC=${distBC.toStringAsFixed(3)}, AC=${distAC.toStringAsFixed(3)} (max=$maxDistanceDifference)');
+    debugPrint(
+      '  distance diffs: AB=${distAB.toStringAsFixed(3)}, BC=${distBC.toStringAsFixed(3)}, AC=${distAC.toStringAsFixed(3)} (max=$maxDistanceDifference)',
+    );
 
     if (!_distancesMatch(a.distance, b.distance)) {
       debugPrint('  FAIL: distance A-B');
@@ -218,7 +241,10 @@ class SmartModeDetector {
 
     // Average distance
     final avgDistance =
-        (measurements[0].distance + measurements[1].distance + measurements[2].distance) / 3;
+        (measurements[0].distance +
+            measurements[1].distance +
+            measurements[2].distance) /
+        3;
 
     // For angles, we need to handle wraparound properly
     // Convert to vectors, average, then back to angles
@@ -231,7 +257,9 @@ class SmartModeDetector {
     }
 
     // Normalize the averaged vector
-    final mag = math.sqrt(sumEast * sumEast + sumNorth * sumNorth + sumUp * sumUp);
+    final mag = math.sqrt(
+      sumEast * sumEast + sumNorth * sumNorth + sumUp * sumUp,
+    );
     final avgEast = sumEast / mag;
     final avgNorth = sumNorth / mag;
     final avgUp = sumUp / mag;

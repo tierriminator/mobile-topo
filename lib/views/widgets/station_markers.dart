@@ -18,9 +18,13 @@ const _tapRadius = 20.0;
 /// stations' world [positions], or null if none is near. Stations in
 /// [drawn], those [StationMarkers] last drew, come first, so a station left
 /// out under another's dot does not take the taps meant for that one.
-Point? stationAt(Map<Point, Offset> positions, Offset tap,
-    ViewTransform transform, Size size,
-    {Set<Point>? drawn}) {
+Point? stationAt(
+  Map<Point, Offset> positions,
+  Offset tap,
+  ViewTransform transform,
+  Size size, {
+  Set<Point>? drawn,
+}) {
   Point? nearest;
   var nearestDistance = _tapRadius;
   var nearestDrawn = false;
@@ -106,17 +110,17 @@ class StationMarkers {
   final Size size;
   final Point? selected;
   final Set<Point>? drawn;
-  final _groups = <({
-    List<(Point, Offset)> stations,
-    Color color,
-    double radius,
-  })>[];
+  final _groups =
+      <({List<(Point, Offset)> stations, Color color, double radius})>[];
 
   StationMarkers(this.size, {this.selected, this.drawn});
 
   /// Adds [stations] drawn with dots of [radius] in [color]
-  void add(Iterable<(Point, Offset)> stations,
-      {required Color color, double radius = 4}) {
+  void add(
+    Iterable<(Point, Offset)> stations, {
+    required Color color,
+    double radius = 4,
+  }) {
     _groups.add((stations: stations.toList(), color: color, radius: radius));
   }
 
@@ -130,12 +134,14 @@ class StationMarkers {
 
     // The selected station from the topmost group it is in
     final selectedGroup = _groups.lastIndexWhere(
-        (group) => group.stations.any((station) => station.$1 == selected));
+      (group) => group.stations.any((station) => station.$1 == selected),
+    );
     (Offset, Color, double)? selectedMarker;
     if (selectedGroup >= 0) {
       final group = _groups[selectedGroup];
-      final position =
-          group.stations.firstWhere((station) => station.$1 == selected).$2;
+      final position = group.stations
+          .firstWhere((station) => station.$1 == selected)
+          .$2;
       selectedMarker = (position, group.color, group.radius);
       drawn?.add(selected!);
       dots.add(Rect.fromCircle(center: position, radius: group.radius + 2));
@@ -149,7 +155,9 @@ class StationMarkers {
       for (final (id, position) in group.stations) {
         if (id == selected || !area.contains(position)) continue;
         final dot = Rect.fromCircle(
-            center: position, radius: group.radius + _dotGap / 2);
+          center: position,
+          radius: group.radius + _dotGap / 2,
+        );
         if (dots.overlaps(dot)) continue;
         dots.add(dot);
         shownDots[g].add(position);
@@ -177,8 +185,14 @@ class StationMarkers {
       _label(id, false).paint(canvas, position + _labelOffset);
     }
     if (selectedMarker case (final position, final color, final radius)) {
-      paintStation(canvas, position, selected!,
-          color: color, selected: true, radius: radius);
+      paintStation(
+        canvas,
+        position,
+        selected!,
+        color: color,
+        selected: true,
+        radius: radius,
+      );
     }
   }
 }
@@ -189,19 +203,23 @@ class _Occupied {
   final _cells = <(int, int), List<Rect>>{};
 
   Iterable<(int, int)> _cellsOf(Rect rect) sync* {
-    for (var x = (rect.left / _cellSize).floor();
-        x <= (rect.right / _cellSize).floor();
-        x++) {
-      for (var y = (rect.top / _cellSize).floor();
-          y <= (rect.bottom / _cellSize).floor();
-          y++) {
+    for (
+      var x = (rect.left / _cellSize).floor();
+      x <= (rect.right / _cellSize).floor();
+      x++
+    ) {
+      for (
+        var y = (rect.top / _cellSize).floor();
+        y <= (rect.bottom / _cellSize).floor();
+        y++
+      ) {
         yield (x, y);
       }
     }
   }
 
-  bool overlaps(Rect rect) => _cellsOf(rect)
-      .any((cell) => _cells[cell]?.any(rect.overlaps) ?? false);
+  bool overlaps(Rect rect) =>
+      _cellsOf(rect).any((cell) => _cells[cell]?.any(rect.overlaps) ?? false);
 
   void add(Rect rect) {
     for (final cell in _cellsOf(rect)) {
@@ -223,11 +241,13 @@ void paintLines(Canvas canvas, Iterable<(Offset, Offset)> lines, Paint paint) {
 
 /// Status bar text with a station's ID and coordinates in [unit]
 String stationStatus(
-        AppLocalizations l10n, StationPosition pos, LengthUnit unit) =>
-    l10n.stationStatus(
-      pos.id.toString(),
-      unit.fromMeters(pos.east).toStringAsFixed(1),
-      unit.fromMeters(pos.north).toStringAsFixed(1),
-      unit.fromMeters(pos.altitude).toStringAsFixed(1),
-      unit.symbol,
-    );
+  AppLocalizations l10n,
+  StationPosition pos,
+  LengthUnit unit,
+) => l10n.stationStatus(
+  pos.id.toString(),
+  unit.fromMeters(pos.east).toStringAsFixed(1),
+  unit.fromMeters(pos.north).toStringAsFixed(1),
+  unit.fromMeters(pos.altitude).toStringAsFixed(1),
+  unit.symbol,
+);

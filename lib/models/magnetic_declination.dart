@@ -36,9 +36,11 @@ class MagneticDeclination {
     const a2 = _a * _a;
     const b2 = _b * _b;
     final rho = math.sqrt(a2 * cosLat * cosLat + b2 * sinLat * sinLat);
-    final r = math.sqrt(height * height +
-        2 * height * rho +
-        (a2 * a2 * cosLat * cosLat + b2 * b2 * sinLat * sinLat) / (rho * rho));
+    final r = math.sqrt(
+      height * height +
+          2 * height * rho +
+          (a2 * a2 * cosLat * cosLat + b2 * b2 * sinLat * sinLat) / (rho * rho),
+    );
     final cd = (height + rho) / r;
     final sd = (a2 - b2) / rho * cosLat * sinLat / r;
     // Cosine and sine of the geocentric colatitude
@@ -91,8 +93,8 @@ class MagneticDeclination {
     final g = [for (var n = 0; n <= _maxDegree; n++) List.filled(n + 1, 0.0)];
     final h = [for (var n = 0; n <= _maxDegree; n++) List.filled(n + 1, 0.0)];
     const epochs = (_lastEpoch - _firstEpoch) ~/ _epochStep + 1;
-    final position = ((year.clamp(_firstEpoch, double.infinity) - _firstEpoch) /
-        _epochStep);
+    final position =
+        ((year.clamp(_firstEpoch, double.infinity) - _firstEpoch) / _epochStep);
     for (final row in table) {
       final double value;
       if (position >= epochs - 1) {
@@ -112,7 +114,9 @@ class MagneticDeclination {
   /// colatitude θ and their derivatives by θ, computed with the Gauss
   /// normalised recursion and scaled to Schmidt normalisation
   static (List<List<double>>, List<List<double>>) _legendre(
-      double cosTheta, double sinTheta) {
+    double cosTheta,
+    double sinTheta,
+  ) {
     final p = [for (var n = 0; n <= _maxDegree; n++) List.filled(n + 1, 0.0)];
     final dp = [for (var n = 0; n <= _maxDegree; n++) List.filled(n + 1, 0.0)];
     p[0][0] = 1;
@@ -166,11 +170,8 @@ class _Row {
 
   factory _Row.parse(String line) {
     final fields = line.trim().split(RegExp(r'\s+'));
-    return _Row(
-      fields[0] == 'g',
-      int.parse(fields[1]),
-      int.parse(fields[2]),
-      [for (final f in fields.skip(3)) double.parse(f)],
-    );
+    return _Row(fields[0] == 'g', int.parse(fields[1]), int.parse(fields[2]), [
+      for (final f in fields.skip(3)) double.parse(f),
+    ]);
   }
 }

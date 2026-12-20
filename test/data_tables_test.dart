@@ -23,9 +23,9 @@ void main() {
 
   /// Cells highlighted on their own
   Finder highlightedCells() => find.descendant(
-        of: find.byType(Table),
-        matching: find.byType(ColoredBox),
-      );
+    of: find.byType(Table),
+    matching: find.byType(ColoredBox),
+  );
 
   /// Whether a whole row is highlighted
   bool rowHighlighted(WidgetTester tester) => tester
@@ -58,8 +58,9 @@ void main() {
       expect(rowHighlighted(tester), isTrue);
     });
 
-    testWidgets('moving from a station cell to the row switches highlight',
-        (tester) async {
+    testWidgets('moving from a station cell to the row switches highlight', (
+      tester,
+    ) async {
       await pumpTable(tester);
 
       await tester.tap(find.text('1.0'));
@@ -71,8 +72,9 @@ void main() {
       expect(rowHighlighted(tester), isTrue);
     });
 
-    testWidgets('tapping a selected cell again clears the selection',
-        (tester) async {
+    testWidgets('tapping a selected cell again clears the selection', (
+      tester,
+    ) async {
       await pumpTable(tester);
 
       await tester.tap(find.text('1.0'));
@@ -100,8 +102,14 @@ void main() {
           home: Scaffold(
             body: StretchesTable(
               data: [
-                MeasuredDistance(const Point(1, 0), const Point(1, 1), 5, 90, 0,
-                    comment: comment),
+                MeasuredDistance(
+                  const Point(1, 0),
+                  const Point(1, 1),
+                  5,
+                  90,
+                  0,
+                  comment: comment,
+                ),
               ],
               readOnlyRows: readOnlyRows,
               editMode: editMode,
@@ -139,8 +147,9 @@ void main() {
     });
 
     // The scroll bar may cover the comment field, so it opens nothing
-    testWidgets('tapping the comment field does not open the comment',
-        (tester) async {
+    testWidgets('tapping the comment field does not open the comment', (
+      tester,
+    ) async {
       await pumpCommentTable(tester, comment: 'Big hall');
 
       await tester.tap(find.text('*'));
@@ -156,8 +165,9 @@ void main() {
       expect(find.text('*'), findsNothing);
     });
 
-    testWidgets('a read-only row without a comment opens no menu',
-        (tester) async {
+    testWidgets('a read-only row without a comment opens no menu', (
+      tester,
+    ) async {
       await pumpCommentTable(tester, readOnlyRows: 1);
 
       await tester.longPress(find.text('5.00'));
@@ -167,10 +177,14 @@ void main() {
       expect(find.byType(PopupMenuItem<String>), findsNothing);
     });
 
-    testWidgets('a read-only row shows its comment without editing',
-        (tester) async {
-      final changes = await pumpCommentTable(tester,
-          comment: 'Big hall', readOnlyRows: 1);
+    testWidgets('a read-only row shows its comment without editing', (
+      tester,
+    ) async {
+      final changes = await pumpCommentTable(
+        tester,
+        comment: 'Big hall',
+        readOnlyRows: 1,
+      );
 
       await tester.longPress(find.text('5.00'));
       await tester.pumpAndSettle();
@@ -195,7 +209,9 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: StretchesTable(
-              data: const [MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0)],
+              data: const [
+                MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0),
+              ],
               lengthUnit: LengthUnit.feet,
               angleUnit: AngleUnit.grad,
               editMode: true,
@@ -208,8 +224,11 @@ void main() {
     }
 
     /// Edits the cell showing [cellText] to [text], or leaves it unchanged
-    Future<void> editCell(WidgetTester tester, String cellText,
-        [String? text]) async {
+    Future<void> editCell(
+      WidgetTester tester,
+      String cellText, [
+      String? text,
+    ]) async {
       await tester.tap(find.text(cellText));
       await tester.pumpAndSettle();
       if (text != null) await tester.enterText(find.byType(TextField), text);
@@ -223,8 +242,9 @@ void main() {
       expect(find.text('100'), findsOneWidget);
     });
 
-    testWidgets('edited values are stored in meters and degrees',
-        (tester) async {
+    testWidgets('edited values are stored in meters and degrees', (
+      tester,
+    ) async {
       final updates = await pumpFeetAndGrad(tester);
 
       await editCell(tester, '16.40', '10');
@@ -240,8 +260,9 @@ void main() {
       expect(updates, isEmpty);
     });
 
-    testWidgets('reference point altitudes are shown in the length unit',
-        (tester) async {
+    testWidgets('reference point altitudes are shown in the length unit', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -264,7 +285,8 @@ void main() {
     /// Shows a 5 m shot at 90° in edit mode, updated as the data view does,
     /// with a text above the table to tap outside of it
     Future<List<MeasuredDistance>> pumpEditableTable(
-        WidgetTester tester) async {
+      WidgetTester tester,
+    ) async {
       final data = [const MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0)];
       await tester.pumpWidget(
         MaterialApp(
@@ -292,8 +314,9 @@ void main() {
       return data;
     }
 
-    testWidgets('tapping another cell applies the edit and edits that cell',
-        (tester) async {
+    testWidgets('tapping another cell applies the edit and edits that cell', (
+      tester,
+    ) async {
       final data = await pumpEditableTable(tester);
 
       await tester.tap(find.text('5.00'));
@@ -337,9 +360,9 @@ void main() {
       expect(field.focusNode!.hasFocus, isTrue);
     });
 
-    testWidgets(
-        'a click arriving at once still edits the cell clicked',
-        (tester) async {
+    testWidgets('a click arriving at once still edits the cell clicked', (
+      tester,
+    ) async {
       final data = await pumpEditableTable(tester);
 
       await tester.tap(find.text('5.00'));
@@ -349,9 +372,11 @@ void main() {
       // microtask break in between
       final position = tester.getCenter(find.text('90'));
       tester.binding.handlePointerEvent(
-          PointerDownEvent(pointer: 99, position: position));
-      tester.binding
-          .handlePointerEvent(PointerUpEvent(pointer: 99, position: position));
+        PointerDownEvent(pointer: 99, position: position),
+      );
+      tester.binding.handlePointerEvent(
+        PointerUpEvent(pointer: 99, position: position),
+      );
       await tester.pumpAndSettle();
 
       expect(data.single.distance, 7);
@@ -384,8 +409,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('show the end, building only the rows in view',
-        (tester) async {
+    testWidgets('show the end, building only the rows in view', (tester) async {
       await pumpLargeTable(tester);
 
       expect(find.text('1.$rows'), findsOneWidget);
