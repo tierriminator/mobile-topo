@@ -433,6 +433,39 @@ class Survey {
     };
   }
 
+  /// The stations given new IDs in [after], this survey edited row by row,
+  /// as by editing a row's stations or renumbering: by old ID, the new one.
+  /// Rows and reference points are compared where they keep their number,
+  /// so inserting or removing rows renames nothing. A station counts as
+  /// renamed only if every row it is in gives it the same new ID.
+  Map<Point, Point> renamedStationsIn(Survey after) {
+    final pairs = <(Point, Point)>[
+      if (stretches.length == after.stretches.length)
+        for (var i = 0; i < stretches.length; i++) ...[
+          (stretches[i].from, after.stretches[i].from),
+          if ((stretches[i].to, after.stretches[i].to)
+              case (final Point to, final Point newTo))
+            (to, newTo),
+        ],
+      if (referencePoints.length == after.referencePoints.length)
+        for (var i = 0; i < referencePoints.length; i++)
+          (referencePoints[i].id, after.referencePoints[i].id),
+    ];
+    // Null where rows disagree on the new ID
+    final renamed = <Point, Point?>{};
+    for (final (old, renamedTo) in pairs) {
+      if (!renamed.containsKey(old)) {
+        renamed[old] = renamedTo;
+      } else if (renamed[old] != renamedTo) {
+        renamed[old] = null;
+      }
+    }
+    return {
+      for (final MapEntry(:key, :value) in renamed.entries)
+        if (value != null && value != key) key: value,
+    };
+  }
+
   /// The last station (highest point number) of each series
   Set<Point> get seriesEnds {
     final last = <num, Point>{};
@@ -485,6 +518,30 @@ class Survey {
       maxSeries = math.max(maxSeries, station.corridorId.toInt());
     }
     return Point(maxSeries + 1, 0);
+  }
+
+  /// First station of a new series of this survey, a section whose series
+  /// start at [firstSeries], in a cave whose other sections hold [others]:
+  /// the first series no station of the cave uses, from the one after the
+  /// highest series of the section on, but not below [firstSeries]. Only
+  /// stations the other sections do not have count for the section, so
+  /// the station it starts from or ties in to elsewhere does not.
+  Point nextSectionSeriesStart(Survey others, int firstSeries) {
+    final elsewhere = others.stations;
+    var series = firstSeries;
+    for (final station in stations) {
+      if (!elsewhere.contains(station)) {
+        series = math.max(series, station.corridorId.toInt() + 1);
+      }
+    }
+    final used = {
+      for (final station in {...stations, ...elsewhere})
+        station.corridorId.toInt(),
+    };
+    while (used.contains(series)) {
+      series++;
+    }
+    return Point(series, 0);
   }
 
   /// Total surveyed length: the sum of all survey shots between two stations.

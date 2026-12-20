@@ -703,6 +703,24 @@ abstract class AppLocalizations {
   /// **'As PocketTopo exports it, for xtherion to import with the sketches'**
   String get exportTherionTextHelp;
 
+  /// Export format: a PocketTopo data file
+  ///
+  /// In en, this message translates to:
+  /// **'PocketTopo (.top)'**
+  String get exportPocketTopo;
+
+  /// Explanation of the PocketTopo export format
+  ///
+  /// In en, this message translates to:
+  /// **'Data file PocketTopo opens, with the sketches'**
+  String get exportPocketTopoHelp;
+
+  /// Message shown when a station ID does not fit a PocketTopo file
+  ///
+  /// In en, this message translates to:
+  /// **'PocketTopo cannot store station {station}: it takes whole numbers, series up to 32767 and points up to 65535'**
+  String exportPocketTopoStation(String station);
+
   /// Length of all survey shots of a section
   ///
   /// In en, this message translates to:
@@ -726,6 +744,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trips'**
   String get sectionTrips;
+
+  /// Label of the field on the section page setting the series ID Start Here begins the section's new series from
+  ///
+  /// In en, this message translates to:
+  /// **'First series ID'**
+  String get sectionFirstSeries;
+
+  /// Tooltip of the button explaining the first series ID field
+  ///
+  /// In en, this message translates to:
+  /// **'About the first series ID'**
+  String get sectionFirstSeriesInfo;
+
+  /// Explanation of the first series ID field on the section page, shown in a dialog
+  ///
+  /// In en, this message translates to:
+  /// **'\"Start here\" gives a new series of this section the next ID free in the cave, from this one or from after the section\'s highest series ID. When empty, new series follow the highest series ID of the cave.'**
+  String get sectionFirstSeriesHelp;
 
   /// Title of the dialog confirming that a cave is deleted
   ///

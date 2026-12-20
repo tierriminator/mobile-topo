@@ -326,12 +326,18 @@ class _DataViewState extends State<DataView> {
   }
 
   /// PocketTopo's "Start Here": appends a dummy shot from [fromStation] to the
-  /// first station of a new series, so measuring continues from there.
+  /// first station of a new series, so measuring continues from there. The
+  /// series follows the section's own if it has a first series set, else
+  /// the cave's.
   Future<void> _startNewSeries(Section section, Point fromStation) async {
+    final firstSeries = section.firstSeries;
     await _changeSurvey(section.id, (survey) {
       // Station IDs must be unique in the whole cave, so the new series
       // number is taken from all sections, not just this one
-      final newStation = _caveSurvey(survey).nextSeriesStart;
+      final newStation = firstSeries == null
+          ? _caveSurvey(survey).nextSeriesStart
+          : survey.nextSectionSeriesStart(
+              _otherSectionsSurvey(), firstSeries);
       return survey.addStretch(MeasuredDistance(
           fromStation, newStation, 0, 0, 0,
           tripId: _activeTripId));

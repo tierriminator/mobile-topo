@@ -21,12 +21,18 @@ and the release is published from `main`. Patches target `main` directly,
 never a release branch, and are followed by a patch release from `main`;
 open release branches merge `main` to take them up. A release branch may
 merge the branches of earlier releases; only the oldest release branch may
-be merged into `main`. Closing keywords in a
-pull request into a release branch close the issues on merge
-(`.github/workflows/close-issues.yml`).
-Versions follow semantic versioning; issues are GitHub issues, assigned to a
-release with a milestone named `v<version>`, pre-releases included (for
-example `v1.1.0-beta.1`). See "Contributing" in `README.md`.
+be merged into `main`. Versions follow semantic versioning.
+
+## Issues
+
+Features and bugs are GitHub issues. The maintainer assigns them to releases
+with milestones named `v<version>`, pre-releases included (for example
+`v1.1.0-beta.1`); an issue's milestone gives its pull request's target
+branch. Do not create or change milestones. The pull request resolving an
+issue names it with a closing keyword in its description (`Closes #9`), so
+merging closes it: GitHub does this for pull requests into `main`,
+`.github/workflows/close-issues.yml` for those into release branches. See
+"Contributing" in `README.md`.
 
 ## Project Goal
 
@@ -167,7 +173,12 @@ Pure domain objects without serialization logic:
     `combinedSurvey`) applies it to each stretch's azimuth and puts the
     reference points in metres
   - `Area`: Organizational container (can nest)
-  - `Section`: Leaf node containing survey data and sketches
+  - `Section`: Leaf node containing survey data and sketches, and
+    optionally the first series "Start Here" numbers its new series
+    from: the next series free in the cave from the one after the
+    section's highest, but not below the first series
+    (`Survey.nextSectionSeriesStart`). Without it, a new series follows
+    the highest series of the cave
 
 - **`geo_position.dart`**: `GeoPosition` in WGS84 degrees
 
@@ -183,7 +194,11 @@ Pure domain objects without serialization logic:
 
 - **`sketch.dart`**: Drawing primitives
   - `Stroke`: Single polyline with color and width
-  - `Sketch`: Collection of strokes and cross sections
+  - `Sketch`: Collection of strokes and cross sections, positioned
+    relative to an anchor station where the view (outline or side view)
+    places it, as PocketTopo does, so drawings move with the stations when
+    reference points change. Without an anchor yet, a sketch is relative
+    to the section's first station
   - `SketchColors`: Available drawing colors
   - `SketchMode`: Drawing mode enum (move, draw, erase)
 
@@ -191,6 +206,15 @@ Pure domain objects without serialization logic:
   "XSection"): a station copy whose cross section measurements are projected
   from the current survey data when drawn, either vertical (looking along the
   passage) or horizontal (seen from above, north up)
+
+- **`sketch_stations.dart`**: `SketchStations`, where the stations appear
+  in the outline and side view: places sketches in world coordinates for
+  exports and anchors sketches stored in world coordinates.
+  `SketchStations.following`, which `SelectionState.changeSection` applies
+  to every change, makes sketches follow survey changes: an anchor station
+  that is renamed (`Survey.renamedStationsIn`) is renamed in the sketch,
+  and when one is removed, the sketch moves to another station and stays
+  where it was drawn
 
 - **`side_view.dart`**: `SideView` lays out the extended elevation for the
   side view sketch: shots run left to right in survey direction, splays are
@@ -274,11 +298,18 @@ Persistence and serialization:
 - **`cave_file.dart`**: JSON serialization for cave metadata
 - **`section_file.dart`**: JSON serialization for section data
 - **`sketch_serialization.dart`**: Binary serialization for sketches
-  (format version 2 adds cross sections; version 1 files still load)
+  (format version 2 adds cross sections, version 3 stores positions as
+  float64, version 4 the anchor with positions relative to it; earlier
+  files still load, and `LocalCaveRepository.getCave` anchors their
+  sketches, which are in world coordinates, and saves them again)
 - **`settings_repository.dart`**: SharedPreferences-based settings persistence
 - **`pocket_topo_file.dart`**: Reads PocketTopo `.top` files (format in
   `docs/pocket_topo/PocketTopoFileFormat.txt`) into trips, a survey and
-  sketches; repeated measurements of a survey shot are averaged
+  sketches; repeated measurements of a survey shot are averaged. Writes
+  sections back as one `.top` file: a shot per stretch, the trips they
+  use, reference points in metres, and the drawings relative to the first
+  origin, which reading the file anchors them at.
+  Station IDs PocketTopo cannot store throw `PocketTopoStationException`
 - **`therion_file.dart`**: Writes sections for Therion, either as a `.th`
   survey file (a centreline per trip, fixed stations as entered with the
   cave's coordinate system as `cs`) or as the `.txt` PocketTopo exports
@@ -323,13 +354,14 @@ UI widgets:
   its coordinate system, the coordinates the automatic declination uses
   in that system (the first reference
   point's, or the Hölloch's with a warning and a way to the reference
-  points), exporting the cave for Therion under the name as edited, and
-  deleting it
-- **`section_page.dart`**: Section overview page titled with the
-  section's editable name: surveyed length, height difference, number of
-  stations and of trips measured on, a button opening the section in the
-  data, map and sketch views, exporting it for Therion under the name as
+  points), exporting the cave for Therion or PocketTopo under the name as
   edited, and deleting it
+- **`section_page.dart`**: Section overview page titled with the
+  section's editable name: a button opening the section in the data, map
+  and sketch views, its editable first series ID with an info button
+  explaining it, surveyed length, height difference, number of stations
+  and of trips measured on, exporting it for Therion or PocketTopo under
+  the name as edited, and deleting it
 - **`options_view.dart`**: Settings UI (smart mode, shot direction, units and the coordinate system for new caves, DistoX connection)
 - **`widgets/coordinate_system_field.dart`**: Picks a coordinate system, with zone and hemisphere for UTM; used on the cave page and in the options
 - **`widgets/data_tables.dart`**: Reusable table components
@@ -347,8 +379,9 @@ UI widgets:
   position for a reference point (from its row menu), averaging fixes
   until the user takes the position, which is stored as WGS84 degrees
 - **`widgets/choice_sheet.dart`**: Bottom sheet choosing one of a few
-  options, each with an icon and a line of help; also the Therion export
-  format choice of the cave and section pages
+  options, each with an icon and a line of help; also the export format
+  choice of the cave and section pages (`ExportFormat`: Therion survey,
+  Therion text or PocketTopo)
 - **`widgets/trip_bar.dart`**: Trip warning bar and the trip check dialog,
   both driven by `MainScreen` in `main.dart`
 

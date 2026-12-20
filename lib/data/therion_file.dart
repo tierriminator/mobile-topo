@@ -5,6 +5,7 @@ import '../models/cave.dart';
 import '../models/coordinate_system.dart';
 import '../models/side_view.dart';
 import '../models/sketch.dart';
+import '../models/sketch_stations.dart';
 import '../models/survey.dart';
 import '../models/trip.dart';
 
@@ -140,6 +141,7 @@ class TherionFile {
 
     final caveSurvey = cave.combinedSurvey;
     final positions = caveSurvey.computeStationPositions();
+    final stations = SketchStations.of(caveSurvey, positions);
     final survey = cave.corrected(Survey(
       stretches: [for (final s in sections) ...s.survey.stretches],
       referencePoints: [for (final s in sections) ...s.survey.referencePoints],
@@ -149,18 +151,17 @@ class TherionFile {
       out,
       'PLAN',
       survey,
-      positions.map((id, p) => MapEntry(id, Offset(p.east, -p.north))),
+      stations.outline,
       (splay) => _planSplayEnd(positions, splay),
-      [for (final s in sections) s.outlineSketch],
+      [for (final s in sections) stations.outlineInWorld(s)],
     );
-    final sideView = SideView.of(caveSurvey, positions);
     _writeDrawing(
       out,
       'ELEVATION',
       survey,
-      sideView.stationPositions,
-      sideView.splayEnd,
-      [for (final s in sections) s.sideViewSketch],
+      stations.sideView,
+      SideView.of(caveSurvey, positions).splayEnd,
+      [for (final s in sections) stations.sideViewInWorld(s)],
     );
     return out.toString();
   }

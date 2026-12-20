@@ -190,7 +190,15 @@ void main() {
 
   testWidgets('a cross section is placed by the tap after choosing it',
       (tester) async {
-    final section = _section('section', _singleShot);
+    // Far from the origin, as at grid coordinates; the sketch is relative
+    // to its first station
+    final section = _section(
+      'section',
+      const Survey(
+        stretches: [MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0)],
+        referencePoints: [ReferencePoint(Point(1, 0), 2600000, 1200000, 500)],
+      ),
+    );
     final repository = _RecordingCaveRepository();
     await _pumpSketchView(tester, _cave([section]), section,
         repository: repository);
@@ -208,8 +216,9 @@ void main() {
     await tester.tapAt(center + const Offset(0, 100));
     await tester.pump(kDoubleTapTimeout);
 
-    final crossSection =
-        repository.saved.last.outlineSketch.crossSections.single;
+    final sketch = repository.saved.last.outlineSketch;
+    expect(sketch.anchor, const Point(1, 0));
+    final crossSection = sketch.crossSections.single;
     expect(crossSection.station, const Point(1, 1));
     expect(crossSection.kind, CrossSectionKind.vertical);
     // 100 px below the centre, which is 2.5 m east of the first station
