@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show PointMode;
 
@@ -168,6 +169,56 @@ void main() {
     await tester.tap(find.byTooltip('Zoom out'));
     await tester.pump();
     expect(find.text('Scale: 1:630'), findsOneWidget);
+  });
+
+  testWidgets('zooming with a button while panning keeps the zoom',
+      (tester) async {
+    final section = _section('section', _singleShot);
+    await _pumpSketchView(tester, _cave([section]), section);
+
+    final pan = await tester.startGesture(tester.getCenter(_canvas));
+    await pan.moveBy(const Offset(40, 0));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Zoom in'));
+    await tester.pump();
+    await pan.moveBy(const Offset(20, 0));
+    await tester.pump();
+    await pan.up();
+    await tester.pump();
+
+    expect(find.text('Scale: 1:158'), findsOneWidget);
+  });
+
+  testWidgets('zooming with a button while drawing ends the stroke there',
+      (tester) async {
+    final section = _section('section', _singleShot);
+    final repository = _RecordingCaveRepository();
+    await _pumpSketchView(tester, _cave([section]), section,
+        repository: repository);
+    await tester.tap(find.byWidgetPredicate((widget) =>
+        widget is Container &&
+        widget.decoration is BoxDecoration &&
+        (widget.decoration as BoxDecoration).color ==
+            SketchColors.all.first));
+    await tester.pump();
+
+    // 60 px right of the centre, 3 m at 20 px/m
+    final stroke = await tester
+        .startGesture(tester.getCenter(_canvas) + const Offset(60, 0));
+    await stroke.moveBy(const Offset(20, 0));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Zoom in'));
+    await tester.pump();
+    // At 40 px/m, the finger is now over 2 m, which the stroke must not reach
+    await stroke.moveBy(const Offset(20, 0));
+    await tester.pump();
+    await stroke.up();
+    await tester.pump();
+
+    final points = repository.saved.last.outlineSketch.strokes.single.points;
+    final xs = points.map((p) => p.dx);
+    // The 20 px drawn before zooming are 1 m
+    expect(xs.reduce(max) - xs.reduce(min), lessThanOrEqualTo(1));
   });
 
   testWidgets('tapping a station shows its coordinates', (tester) async {

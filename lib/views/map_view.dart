@@ -51,9 +51,11 @@ class _MapViewState extends State<MapView> {
 
   ViewTransform _transform = const ViewTransform();
 
-  // Transform and focal point at the start of a pan or pinch gesture
-  ViewTransform _gestureStart = const ViewTransform();
+  // Focal point and scale of the last update of a pan or pinch gesture,
+  // which moves the transform on from there, so zooming with the buttons
+  // during the gesture holds
   Offset _gestureFocalPoint = Offset.zero;
+  double _gestureScale = 1;
 
   // Selected station
   Point? _selectedStation;
@@ -174,15 +176,19 @@ class _MapViewState extends State<MapView> {
   }
 
   void _onScaleStart(ScaleStartDetails details) {
-    _gestureStart = _transform;
     _gestureFocalPoint = details.localFocalPoint;
+    _gestureScale = 1;
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
+    // Fingers pinched onto one point keep the scale
+    final scale = details.scale > 0 ? details.scale : _gestureScale;
     setState(() {
-      _transform = _gestureStart.pinched(_gestureFocalPoint,
-          details.localFocalPoint, details.scale, _canvasSize);
+      _transform = _transform.pinched(_gestureFocalPoint,
+          details.localFocalPoint, scale / _gestureScale, _canvasSize);
     });
+    _gestureFocalPoint = details.localFocalPoint;
+    _gestureScale = scale;
   }
 
   void _onPointerSignal(PointerSignalEvent event) {

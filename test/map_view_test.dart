@@ -92,6 +92,23 @@ void main() {
     expect(find.textContaining('1:630'), findsOneWidget);
   });
 
+  testWidgets('zooming with a button while panning keeps the zoom',
+      (tester) async {
+    await _pumpMapView(tester);
+
+    final pan = await tester.startGesture(tester.getCenter(_canvas));
+    await pan.moveBy(const Offset(40, 0));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Zoom in'));
+    await tester.pump();
+    await pan.moveBy(const Offset(20, 0));
+    await tester.pump();
+    await pan.up();
+    await tester.pump();
+
+    expect(find.textContaining('1:158'), findsOneWidget);
+  });
+
   testWidgets('a station shown from another view is centred and selected',
       (tester) async {
     final navigation = ViewNavigation();

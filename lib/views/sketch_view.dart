@@ -74,9 +74,11 @@ class _SketchViewState extends State<SketchView> {
   ViewTransform _outlineTransform = const ViewTransform();
   ViewTransform _sideViewTransform = const ViewTransform();
 
-  // Transform and focal point at the start of a pan or pinch gesture
-  ViewTransform _gestureStart = const ViewTransform();
+  // Focal point and scale of the last update of a pan or pinch gesture,
+  // which moves the transform on from there, so zooming with the buttons
+  // during the gesture holds
   Offset _gestureFocalPoint = Offset.zero;
+  double _gestureScale = 1;
 
   Size _canvasSize = Size.zero;
 
@@ -404,8 +406,8 @@ class _SketchViewState extends State<SketchView> {
       _viewMode == SketchViewMode.outline ? _outlineHistory : _sideViewHistory;
 
   void _onScaleStart(ScaleStartDetails details) {
-    _gestureStart = _transform;
     _gestureFocalPoint = details.localFocalPoint;
+    _gestureScale = 1;
 
     if (details.pointerCount == 1) {
       if (_sketchMode == SketchMode.draw) {
@@ -425,6 +427,8 @@ class _SketchViewState extends State<SketchView> {
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details) {
+    // Fingers pinched onto one point keep the scale
+    final scale = details.scale > 0 ? details.scale : _gestureScale;
     if (_sketchMode == SketchMode.draw && details.pointerCount == 1 && _currentStroke != null) {
       final worldPos = _screenToWorld(details.localFocalPoint);
       setState(() {
@@ -434,10 +438,12 @@ class _SketchViewState extends State<SketchView> {
       _eraseAt(details.localFocalPoint);
     } else if (_sketchMode == SketchMode.move || details.pointerCount > 1) {
       setState(() {
-        _transform = _gestureStart.pinched(_gestureFocalPoint,
-            details.localFocalPoint, details.scale, _canvasSize);
+        _transform = _transform.pinched(_gestureFocalPoint,
+            details.localFocalPoint, scale / _gestureScale, _canvasSize);
       });
     }
+    _gestureFocalPoint = details.localFocalPoint;
+    _gestureScale = scale;
   }
 
   void _onPointerSignal(PointerSignalEvent event) {
@@ -447,6 +453,9 @@ class _SketchViewState extends State<SketchView> {
   }
 
   void _zoom(double factor) {
+    // A stroke being drawn ends here: its next point would be under the new
+    // transform, running a line across the sketch
+    _finishStroke();
     setState(
         () => _transform = _transform.zoomedAtCenter(_canvasSize, factor));
   }
@@ -462,7 +471,10 @@ class _SketchViewState extends State<SketchView> {
     }
   }
 
-  void _onScaleEnd(ScaleEndDetails details) {
+  void _onScaleEnd(ScaleEndDetails details) => _finishStroke();
+
+  /// Adds the stroke being drawn to the sketch
+  void _finishStroke() {
     if (_currentStroke != null) {
       setState(() {
         _currentSketch = _currentSketch.addStroke(_currentStroke!);

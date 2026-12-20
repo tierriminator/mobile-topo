@@ -24,9 +24,9 @@ class ViewTransform {
   Offset screenToWorld(Offset screen, Size size) =>
       (screen - size.center(Offset.zero) - offset) / scale;
 
-  /// The transform a pinch or pan gesture that started on this transform
-  /// leads to: zoomed by [gestureScale] around [startFocalPoint], with the
-  /// world point there following the fingers to [focalPoint]
+  /// The transform a pinch or pan gesture leads to from this one: zoomed by
+  /// [gestureScale] around [startFocalPoint], with the world point there
+  /// following the fingers to [focalPoint]
   ViewTransform pinched(Offset startFocalPoint, Offset focalPoint,
       double gestureScale, Size size) {
     final zoomed = zoomedAt(startFocalPoint, size, gestureScale);
