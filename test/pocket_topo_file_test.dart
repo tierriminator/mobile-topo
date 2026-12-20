@@ -6,6 +6,7 @@ import 'package:mobile_topo/data/pocket_topo_file.dart';
 import 'package:mobile_topo/models/cave.dart';
 import 'package:mobile_topo/models/cross_section.dart';
 import 'package:mobile_topo/models/sketch.dart';
+import 'package:mobile_topo/models/sketch_stations.dart';
 import 'package:mobile_topo/models/survey.dart';
 import 'package:mobile_topo/models/trip.dart';
 
@@ -484,6 +485,8 @@ void main() {
       id: 'section${cave.sections.length}',
       name: '',
       survey: file.survey,
+      outlineSketch: file.outlineSketch,
+      sideViewSketch: file.sideViewSketch,
       createdAt: DateTime(2024),
       modifiedAt: DateTime(2024),
     ));
@@ -494,11 +497,38 @@ void main() {
         createdAt: DateTime(2024),
         modifiedAt: DateTime(2024));
 
+    /// The drawings of [cave]'s last section in world coordinates
+    (Sketch, Sketch) lastInWorld(Cave cave) {
+      final stations = SketchStations.of(cave.combinedSurvey);
+      final section = cave.sections.last;
+      return (
+        stations.outlineInWorld(section),
+        stations.sideViewInWorld(section),
+      );
+    }
+
+    test('anchors drawings at the first reference point', () {
+      final file = fileWithLine(TopWriter.majorMinor(1, 1),
+          reference: (100000, 200000, 300000));
+
+      expect(file.outlineSketch.anchor, const Point(1, 1));
+      expect(file.sideViewSketch.anchor, const Point(1, 1));
+      expect(file.outlineSketch.strokes.single.points,
+          const [Offset(0, 0), Offset(10, 0)]);
+    });
+
+    test('anchors drawings at the first station without reference points',
+        () {
+      final file = fileWithLine(TopWriter.majorMinor(2, 3));
+
+      expect(file.outlineSketch.anchor, const Point(2, 3));
+      expect(file.sideViewSketch.anchor, const Point(2, 3));
+    });
+
     test('places drawings relative to the first reference point', () {
       final file = fileWithLine(TopWriter.majorMinor(1, 0),
           reference: (100000, 200000, 300000));
-      final (outline, sideView) =
-          file.sketchesIn(withSection(emptyCave, file));
+      final (outline, sideView) = lastInWorld(withSection(emptyCave, file));
 
       expect(outline.strokes.single.points,
           const [Offset(100, -200), Offset(110, -200)]);
@@ -511,7 +541,7 @@ void main() {
           reference: (100000, 200000, 300000));
       final second = fileWithLine(TopWriter.majorMinor(1, 1));
       final cave = withSection(withSection(emptyCave, first), second);
-      final (outline, sideView) = second.sketchesIn(cave);
+      final (outline, sideView) = lastInWorld(cave);
 
       expect(outline.strokes.single.points,
           const [Offset(110, -200), Offset(120, -200)]);
@@ -519,16 +549,5 @@ void main() {
           const [Offset(10, -300), Offset(20, -300)]);
     });
 
-    test('places drawings of a file not connected to the cave on its own',
-        () {
-      final first = fileWithLine(TopWriter.majorMinor(1, 0),
-          reference: (100000, 200000, 300000));
-      final second = fileWithLine(TopWriter.majorMinor(2, 0));
-      final cave = withSection(withSection(emptyCave, first), second);
-      final (outline, _) = second.sketchesIn(cave);
-
-      expect(outline.strokes.single.points,
-          const [Offset(0, 0), Offset(10, 0)]);
-    });
   });
 }

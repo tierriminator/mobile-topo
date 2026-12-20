@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/cave.dart';
 import '../models/sketch.dart';
+import '../models/sketch_stations.dart';
 import '../models/trip.dart';
 import 'cave_file.dart';
 import 'cave_repository.dart';
@@ -158,21 +159,48 @@ class LocalCaveRepository implements CaveRepository {
     // Load all sections
     final sectionsDir = _sectionsDir(caveDir);
     final sections = <String, Section>{};
+    final inWorld = <String, _SketchesInWorld>{};
 
     if (await sectionsDir.exists()) {
       await for (final entity in sectionsDir.list()) {
         if (entity is Directory) {
           final sectionId = entity.path.split('/').last;
-          final section = await _loadSection(entity);
-          if (section != null) {
-            sections[sectionId] = section;
+          final loaded = await _loadSection(entity);
+          if (loaded != null) {
+            sections[sectionId] = loaded.section;
+            if (loaded.inWorld case final flags?) inWorld[sectionId] = flags;
           }
         }
       }
     }
 
     // Build cave domain model
-    return _buildCave(caveData, sections, await _loadTrips(caveDir));
+    final cave = _buildCave(caveData, sections, await _loadTrips(caveDir));
+    return inWorld.isEmpty ? cave : await _anchorSketches(cave, inWorld);
+  }
+
+  /// [cave] with the sketches of earlier formats, which are in world
+  /// coordinates, made relative to their anchors and saved so. They are
+  /// converted while the reference points are as they were drawn against.
+  /// A section that fails to save is still returned converted; it is saved
+  /// with its next change, or converted again on the next load.
+  Future<Cave> _anchorSketches(
+      Cave cave, Map<String, _SketchesInWorld> inWorld) async {
+    final stations = SketchStations.of(cave.combinedSurvey);
+    var anchored = cave;
+    for (final section in cave.allSections) {
+      final flags = inWorld[section.id];
+      if (flags == null) continue;
+      final converted = stations.anchored(section,
+          outline: flags.outline, sideView: flags.sideView);
+      anchored = anchored.replaceSection(converted);
+      try {
+        await saveSection(cave.id, converted);
+      } catch (_) {
+        // Loading the cave must not fail because it could not be written
+      }
+    }
+    return anchored;
   }
 
   /// All trips of a cave, in the order they were created
@@ -195,7 +223,10 @@ class LocalCaveRepository implements CaveRepository {
     return trips;
   }
 
-  Future<Section?> _loadSection(Directory sectionDir) async {
+  /// The section stored in [sectionDir], and which of its sketches are in
+  /// world coordinates, if any
+  Future<({Section section, _SketchesInWorld? inWorld})?> _loadSection(
+      Directory sectionDir) async {
     final sectionFile = _sectionFile(sectionDir);
     if (!await sectionFile.exists()) {
       return null;
@@ -207,20 +238,26 @@ class LocalCaveRepository implements CaveRepository {
     // Load sketches
     Sketch outlineSketch = const Sketch();
     Sketch sideViewSketch = const Sketch();
+    var outlineInWorld = false;
+    var sideViewInWorld = false;
 
     final outlineFile = _outlineSketchFile(sectionDir);
     if (await outlineFile.exists()) {
       final bytes = await outlineFile.readAsBytes();
       outlineSketch = SketchSerializer.sketchFromBytes(bytes);
+      outlineInWorld = SketchSerializer.isInWorldCoordinates(bytes) &&
+          !outlineSketch.isEmpty;
     }
 
     final sideViewFile = _sideViewSketchFile(sectionDir);
     if (await sideViewFile.exists()) {
       final bytes = await sideViewFile.readAsBytes();
       sideViewSketch = SketchSerializer.sketchFromBytes(bytes);
+      sideViewInWorld = SketchSerializer.isInWorldCoordinates(bytes) &&
+          !sideViewSketch.isEmpty;
     }
 
-    return Section(
+    final section = Section(
       id: sectionData.id,
       name: sectionData.name,
       createdAt: sectionData.createdAt,
@@ -229,6 +266,12 @@ class LocalCaveRepository implements CaveRepository {
       outlineSketch: outlineSketch,
       sideViewSketch: sideViewSketch,
       firstSeries: sectionData.firstSeries,
+    );
+    return (
+      section: section,
+      inWorld: outlineInWorld || sideViewInWorld
+          ? (outline: outlineInWorld, sideView: sideViewInWorld)
+          : null,
     );
   }
 
@@ -419,7 +462,9 @@ class LocalCaveRepository implements CaveRepository {
     final sectionsDir = _sectionsDir(caveDir);
     final sectionDir = _sectionDir(sectionsDir, sectionId);
 
-    return _loadSection(sectionDir);
+    // Sketches of earlier formats stay in world coordinates: converting
+    // them needs the whole cave, which getCave does
+    return (await _loadSection(sectionDir))?.section;
   }
 
   @override
@@ -463,3 +508,6 @@ class LocalCaveRepository implements CaveRepository {
     return sectionDir.path;
   }
 }
+
+/// Which sketches of a section are stored in world coordinates
+typedef _SketchesInWorld = ({bool outline, bool sideView});

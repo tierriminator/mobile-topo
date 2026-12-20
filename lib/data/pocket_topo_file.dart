@@ -7,8 +7,8 @@ import 'package:uuid/uuid.dart';
 
 import '../models/cave.dart';
 import '../models/cross_section.dart';
-import '../models/side_view.dart';
 import '../models/sketch.dart';
+import '../models/sketch_stations.dart';
 import '../models/survey.dart';
 import '../models/trip.dart';
 
@@ -22,12 +22,9 @@ class PocketTopoImport {
   /// survey shot are averaged into one stretch.
   final Survey survey;
 
-  /// The station the drawings are relative to: the first of the survey's
-  /// origins, or null if the survey has no stations
-  final Point? origin;
-
-  /// The drawings relative to the [origin], with the y axis pointing down;
-  /// [sketchesIn] places them in a cave
+  /// The outline and side view drawings, anchored at the first of the
+  /// survey's origins as PocketTopo draws relative to it, with the y axis
+  /// pointing down
   final Sketch outlineSketch;
   final Sketch sideViewSketch;
 
@@ -37,60 +34,10 @@ class PocketTopoImport {
   const PocketTopoImport({
     required this.trips,
     required this.survey,
-    required this.origin,
     required this.outlineSketch,
     required this.sideViewSketch,
     required this.skippedShots,
   });
-
-  /// The outline and side view drawings in the world coordinates of [cave],
-  /// which holds this import's survey and trips: moved to where the
-  /// [origin] lies in the whole cave, as PocketTopo draws relative to it
-  /// with the stations of other files placed too. An origin not connected
-  /// to the cave's reference points lies where the file alone puts it.
-  (Sketch, Sketch) sketchesIn(Cave cave) {
-    final origin = this.origin;
-    if (origin == null) return (outlineSketch, sideViewSketch);
-    final (outlineOrigin, sideViewOrigin) =
-        _originIn(cave.combinedSurvey, origin) ??
-            _originIn(cave.corrected(survey), origin)!;
-    return (
-      _shifted(outlineSketch, outlineOrigin),
-      _shifted(sideViewSketch, sideViewOrigin),
-    );
-  }
-
-  /// Where [origin] lies in the outline and in the side view of [survey],
-  /// or null if the survey does not place it
-  static (Offset, Offset)? _originIn(Survey survey, Point origin) {
-    final positions = survey.computeStationPositions();
-    final position = positions[origin];
-    if (position == null) return null;
-    final sideView = SideView.of(survey, positions).stationPositions;
-    return (
-      Offset(position.east, -position.north),
-      sideView[origin] ?? Offset(0, -position.altitude),
-    );
-  }
-
-  /// [sketch] moved by [offset]
-  static Sketch _shifted(Sketch sketch, Offset offset) => Sketch(
-        strokes: [
-          for (final s in sketch.strokes)
-            Stroke(
-              points: [for (final p in s.points) p + offset],
-              color: s.color,
-            ),
-        ],
-        crossSections: [
-          for (final c in sketch.crossSections)
-            CrossSection(
-              station: c.station,
-              position: c.position + offset,
-              kind: c.kind,
-            ),
-        ],
-      );
 
   /// This import with each trip that matches one of [existing], or an
   /// earlier trip of the file, replaced by that trip: [trips] keeps only the
@@ -119,7 +66,6 @@ class PocketTopoImport {
             null => s,
           },
       ]),
-      origin: origin,
       outlineSketch: outlineSketch,
       sideViewSketch: sideViewSketch,
       skippedShots: skippedShots,
@@ -226,12 +172,12 @@ class _TopReader {
     final (stretches, skipped) = _stretches(shots);
     final survey = Survey(stretches: stretches, referencePoints: references);
 
+    final origin = survey.origins.firstOrNull?.id;
     return PocketTopoImport(
       trips: trips,
       survey: survey,
-      origin: survey.origins.firstOrNull?.id,
-      outlineSketch: outline,
-      sideViewSketch: sideView,
+      outlineSketch: origin == null ? outline : outline.anchoredAt(origin),
+      sideViewSketch: origin == null ? sideView : sideView.anchoredAt(origin),
       skippedShots: skipped,
     );
   }
@@ -525,17 +471,20 @@ class _TopWriter {
     // The overview's scroll position and scale
     _mapping();
 
-    // Drawings are relative to the first origin, placed as an import does
+    // Drawings are relative to the first origin, which an import anchors
+    // them at. The stations are placed in the whole cave, or if the origin
+    // is not connected to its reference points, as the sections alone place
+    // them.
     final origin = survey.origins.firstOrNull?.id;
     final caveSurvey = cave.combinedSurvey;
-    final (outlineOrigin, sideViewOrigin) = origin == null
-        ? (Offset.zero, Offset.zero)
-        : PocketTopoImport._originIn(caveSurvey, origin) ??
-            PocketTopoImport._originIn(cave.corrected(survey), origin)!;
-    _drawing([for (final s in sections) s.outlineSketch], outlineOrigin,
-        caveSurvey);
-    _drawing([for (final s in sections) s.sideViewSketch], sideViewOrigin,
-        caveSurvey);
+    var stations = SketchStations.of(caveSurvey);
+    if (origin != null && !stations.outline.containsKey(origin)) {
+      stations = SketchStations.of(cave.corrected(survey));
+    }
+    _drawing([for (final s in sections) stations.outlineInWorld(s)],
+        stations.outline[origin] ?? Offset.zero, caveSurvey);
+    _drawing([for (final s in sections) stations.sideViewInWorld(s)],
+        stations.sideView[origin] ?? Offset.zero, caveSurvey);
 
     return _out.toBytes();
   }
@@ -649,9 +598,9 @@ class _TopWriter {
     _int32(_mm(position.dy));
   }
 
-  /// The strokes and cross sections of [sketches] as one drawing, relative
-  /// to [origin]. Vertical cross sections look along the passage of
-  /// [caveSurvey], as the sketch view draws them.
+  /// The strokes and cross sections of [sketches], in world coordinates, as
+  /// one drawing relative to [origin]. Vertical cross sections look along
+  /// the passage of [caveSurvey], as the sketch view draws them.
   void _drawing(List<Sketch> sketches, Offset origin, Survey caveSurvey) {
     _mapping();
     for (final sketch in sketches) {

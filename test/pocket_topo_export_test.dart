@@ -5,6 +5,7 @@ import 'package:mobile_topo/data/pocket_topo_file.dart';
 import 'package:mobile_topo/models/cave.dart';
 import 'package:mobile_topo/models/cross_section.dart';
 import 'package:mobile_topo/models/sketch.dart';
+import 'package:mobile_topo/models/sketch_stations.dart';
 import 'package:mobile_topo/models/survey.dart';
 import 'package:mobile_topo/models/trip.dart';
 
@@ -76,28 +77,27 @@ void main() {
           comment: 'Entrance'),
     ],
   );
-  // Sketches are drawn in the world coordinates of the cave: near the
-  // entrance in the outline, around its altitude in the side view
-  Offset plan(double x, double y) => Offset(2600000.5 + x, -1200000.25 + y);
-  Offset side(double x, double y) => Offset(x, -1500 + y);
-  final outline = Sketch(
+  // The outline is anchored at another station than the file's drawings
+  const outline = Sketch(
+    anchor: Point(1, 1),
     strokes: [
-      Stroke(points: [plan(1, 2), plan(3.5, -4)], color: SketchColors.blue),
-      Stroke(points: [plan(0, 0), plan(1, 1)], color: SketchColors.black),
+      Stroke(
+          points: [Offset(1, 2), Offset(3.5, -4)], color: SketchColors.blue),
+      Stroke(points: [Offset(0, 0), Offset(1, 1)], color: SketchColors.black),
     ],
     crossSections: [
       CrossSection(
-          station: const Point(1, 1),
-          position: plan(5, 3),
+          station: Point(1, 1),
+          position: Offset(5, 3),
           kind: CrossSectionKind.vertical),
       CrossSection(
-          station: const Point(1, 2),
-          position: plan(-2, 1),
+          station: Point(1, 2),
+          position: Offset(-2, 1),
           kind: CrossSectionKind.horizontal),
     ],
   );
-  final sideView = Sketch(strokes: [
-    Stroke(points: [side(2, -1), side(6, 0.5)], color: SketchColors.orange),
+  const sideView = Sketch(anchor: Point(1, 0), strokes: [
+    Stroke(points: [Offset(2, -1), Offset(6, 0.5)], color: SketchColors.orange),
   ]);
   final section =
       _section('section', survey, outline: outline, sideView: sideView);
@@ -153,11 +153,18 @@ void main() {
     });
 
     test('places the drawings where they were', () {
-      final imported = _cave(
-        [_section('imported', read.survey)],
-        trips: read.trips,
-      );
-      final (outlineBack, sideViewBack) = read.sketchesIn(imported);
+      final importedSection = _section('imported', read.survey,
+          outline: read.outlineSketch, sideView: read.sideViewSketch);
+      final imported = _cave([importedSection], trips: read.trips);
+      final stationsBack = SketchStations.of(imported.combinedSurvey);
+      final outlineBack = stationsBack.outlineInWorld(importedSection);
+      final sideViewBack = stationsBack.sideViewInWorld(importedSection);
+      final stations = SketchStations.of(cave.combinedSurvey);
+      final outline = stations.outlineInWorld(section);
+      final sideView = stations.sideViewInWorld(section);
+
+      expect(read.outlineSketch.anchor, const Point(1, 0));
+      expect(read.sideViewSketch.anchor, const Point(1, 0));
 
       void expectNear(Offset back, Offset written) =>
           expect((back - written).distance, lessThan(0.002));
@@ -180,8 +187,8 @@ void main() {
       }
       final stroke = sideViewBack.strokes.single;
       expect(stroke.color, SketchColors.orange);
-      expectNear(stroke.points.first, side(2, -1));
-      expectNear(stroke.points.last, side(6, 0.5));
+      expectNear(stroke.points.first, sideView.strokes.single.points.first);
+      expectNear(stroke.points.last, sideView.strokes.single.points.last);
     });
   });
 
@@ -219,8 +226,8 @@ void main() {
         stretches: [MeasuredDistance(Point(1, 2), Point(1, 3), 4, 0, 0)],
         referencePoints: [],
       ),
-      outline: Sketch(strokes: [
-        Stroke(points: [plan(10, 10), plan(11, 10)], color: SketchColors.red),
+      outline: const Sketch(anchor: Point(1, 2), strokes: [
+        Stroke(points: [Offset(10, 10), Offset(11, 10)], color: SketchColors.red),
       ]),
     );
     final whole = _cave([section, continuation],

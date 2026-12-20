@@ -8,14 +8,22 @@ import '../models/survey.dart';
 /// Binary serialization for Sketch and Stroke classes.
 /// Provides efficient storage format for sketch data.
 ///
-/// Sketches are drawn in world coordinates, which start from the reference
-/// point's east and north, so they can be millions of metres. Version 3
-/// stores positions as float64: as float32, the earlier versions keep them
-/// only to a quarter metre there.
+/// Version 4 stores positions relative to the sketch's anchor station.
+/// Earlier versions store them in world coordinates, which start from the
+/// cave's first reference point, so they can be millions of metres;
+/// [isInWorldCoordinates] tells them apart, and [Sketch.relativeTo]
+/// converts them. Versions 1 and 2 store positions as float32, which keeps
+/// them only to a quarter metre there; version 3 brought float64.
 class SketchSerializer {
   /// Binary format version written: 2 added cross sections, 3 stores
-  /// positions as float64 rather than float32
-  static const int formatVersion = 3;
+  /// positions as float64 rather than float32, 4 stores the anchor and
+  /// positions relative to it
+  static const int formatVersion = 4;
+
+  /// Whether [data], a serialized sketch, has its positions in world
+  /// coordinates rather than relative to an anchor
+  static bool isInWorldCoordinates(Uint8List data) =>
+      data.isNotEmpty && data[0] < 4;
 
   /// Bytes of a serialized coordinate in [version]
   static int _coordinateSize(int version) => version >= 3 ? 8 : 4;
@@ -71,9 +79,7 @@ class SketchSerializer {
   /// Format: [corridorId:8][pointId:8][x:8][y:8][kind:1]
   static Uint8List crossSectionToBytes(CrossSection crossSection) {
     final buffer = ByteData(_crossSectionSize(formatVersion));
-    buffer.setFloat64(
-        0, crossSection.station.corridorId.toDouble(), Endian.little);
-    buffer.setFloat64(8, crossSection.station.pointId.toDouble(), Endian.little);
+    _setStation(buffer, 0, crossSection.station);
     buffer.setFloat64(16, crossSection.position.dx, Endian.little);
     buffer.setFloat64(24, crossSection.position.dy, Endian.little);
     buffer.setUint8(32, crossSection.kind.index);
@@ -87,10 +93,7 @@ class SketchSerializer {
     final buffer = ByteData.view(data.buffer, data.offsetInBytes + offset);
     final size = _coordinateSize(version);
     return CrossSection(
-      station: Point(
-        _stationNumber(buffer.getFloat64(0, Endian.little)),
-        _stationNumber(buffer.getFloat64(8, Endian.little)),
-      ),
+      station: _getStation(buffer, 0),
       position: Offset(
         _getCoordinate(buffer, 16, version),
         _getCoordinate(buffer, 16 + size, version),
@@ -99,13 +102,29 @@ class SketchSerializer {
     );
   }
 
+  /// Writes [station] at [offset]: [corridorId:8][pointId:8]
+  static void _setStation(ByteData buffer, int offset, Point station) {
+    buffer.setFloat64(offset, station.corridorId.toDouble(), Endian.little);
+    buffer.setFloat64(offset + 8, station.pointId.toDouble(), Endian.little);
+  }
+
+  static Point _getStation(ByteData buffer, int offset) => Point(
+        _stationNumber(buffer.getFloat64(offset, Endian.little)),
+        _stationNumber(buffer.getFloat64(offset + 8, Endian.little)),
+      );
+
   /// A station number read back as an int if it is whole, as station IDs
   /// usually are, so it prints as "1.2" rather than "1.0.2.0"
   static num _stationNumber(double value) =>
       value == value.roundToDouble() ? value.toInt() : value;
 
+  /// Bytes of the anchor in format [version]: whether there is one, then
+  /// its station; none before version 4
+  static int _anchorSize(int version) => version >= 4 ? 17 : 0;
+
   /// Serialize a sketch to bytes.
-  /// Format: [version:1][strokeCount:4][strokes...]
+  /// Format: [version:1][hasAnchor:1][anchorCorridorId:8][anchorPointId:8]
+  ///         [strokeCount:4][strokes...]
   ///         [crossSectionCount:4][crossSections...]
   static Uint8List sketchToBytes(Sketch sketch) {
     final parts = <Uint8List>[
@@ -115,12 +134,18 @@ class SketchSerializer {
     final crossSectionSize = _crossSectionSize(formatVersion);
     final crossSectionsSize = sketch.crossSections.length * crossSectionSize;
 
-    final result = Uint8List(5 + strokesSize + 4 + crossSectionsSize);
+    final anchorSize = _anchorSize(formatVersion);
+    final result =
+        Uint8List(1 + anchorSize + 4 + strokesSize + 4 + crossSectionsSize);
     result[0] = formatVersion;
     final view = ByteData.view(result.buffer);
-    view.setUint32(1, sketch.strokes.length, Endian.little);
+    if (sketch.anchor case final anchor?) {
+      view.setUint8(1, 1);
+      _setStation(view, 2, anchor);
+    }
+    view.setUint32(1 + anchorSize, sketch.strokes.length, Endian.little);
 
-    int offset = 5;
+    int offset = 1 + anchorSize + 4;
     for (final bytes in parts) {
       result.setRange(offset, offset + bytes.length, bytes);
       offset += bytes.length;
@@ -138,7 +163,8 @@ class SketchSerializer {
   }
 
   /// Deserialize a sketch from bytes. Version 1 sketches have strokes only;
-  /// versions 1 and 2 store positions as float32.
+  /// versions 1 and 2 store positions as float32; versions before 4 have no
+  /// anchor and positions in world coordinates.
   static Sketch sketchFromBytes(Uint8List data) {
     if (data.isEmpty) return const Sketch();
 
@@ -148,10 +174,13 @@ class SketchSerializer {
     }
 
     final view = ByteData.view(data.buffer, data.offsetInBytes);
-    final strokeCount = view.getUint32(1, Endian.little);
+    final anchorSize = _anchorSize(version);
+    final anchor =
+        anchorSize > 0 && view.getUint8(1) != 0 ? _getStation(view, 2) : null;
+    final strokeCount = view.getUint32(1 + anchorSize, Endian.little);
 
     final strokes = <Stroke>[];
-    int offset = 5;
+    int offset = 1 + anchorSize + 4;
     for (int i = 0; i < strokeCount; i++) {
       final (stroke, bytesConsumed) =
           strokeFromBytes(data, offset, version: version);
@@ -169,6 +198,7 @@ class SketchSerializer {
             version: version),
     ];
 
-    return Sketch(strokes: strokes, crossSections: crossSections);
+    return Sketch(
+        strokes: strokes, crossSections: crossSections, anchor: anchor);
   }
 }

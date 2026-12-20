@@ -463,4 +463,58 @@ void main() {
       ]);
     });
   });
+
+  group('renamed stations', () {
+    const survey = Survey(
+      stretches: [
+        MeasuredDistance(Point(1, 0), Point(1, 1), 5, 90, 0),
+        MeasuredDistance(Point(1, 1), Point(1, 2), 3, 0, 0),
+        MeasuredDistance(Point(1, 2), Point(1, 3), 4, 0, 0),
+      ],
+      referencePoints: [],
+    );
+
+    test('follow renumbering', () {
+      final renumbered = survey
+          .updateStretchAt(
+              0, survey.stretches[0].copyWith(to: const Point(1, 5)))
+          .renumberFrom(0);
+
+      expect(survey.renamedStationsIn(renumbered), {
+        const Point(1, 1): const Point(1, 5),
+        const Point(1, 2): const Point(1, 6),
+        const Point(1, 3): const Point(1, 7),
+      });
+    });
+
+    test('leave out a station that rows give different IDs', () {
+      // Only the second row is moved to start elsewhere; 1.1 is still there
+      final edited = survey.updateStretchAt(
+          1, survey.stretches[1].copyWith(from: const Point(1, 5)));
+
+      expect(survey.renamedStationsIn(edited), isEmpty);
+    });
+
+    test('are none when rows are inserted or removed', () {
+      final inserted = survey.insertStretchAt(
+          0, const MeasuredDistance(Point(2, 0), Point(2, 1), 1, 0, 0));
+
+      expect(survey.renamedStationsIn(inserted), isEmpty);
+      expect(survey.renamedStationsIn(survey.removeStretchesAt({0})), isEmpty);
+    });
+
+    test('follow a renamed reference point', () {
+      const fixed = Survey(
+        stretches: [],
+        referencePoints: [ReferencePoint(Point(1, 0), 0, 0, 0)],
+      );
+      const renamed = Survey(
+        stretches: [],
+        referencePoints: [ReferencePoint(Point(2, 0), 0, 0, 0)],
+      );
+
+      expect(fixed.renamedStationsIn(renamed),
+          {const Point(1, 0): const Point(2, 0)});
+    });
+  });
 }
